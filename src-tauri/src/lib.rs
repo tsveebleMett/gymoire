@@ -60,13 +60,18 @@ commands!(
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            // Keep the Flutter documents directory (<package dir>/app_flutter) so
+            // existing data stays readable. The package dir is the ancestor named
+            // after the identifier; never go above it (outside the sandbox).
             #[cfg(target_os = "android")]
-            let dir = app
-                .path()
-                .app_data_dir()?
-                .parent()
-                .ok_or_else(|| std::io::Error::other("Android app data has no parent"))?
-                .join("app_flutter");
+            let dir = {
+                let data = app.path().app_data_dir()?;
+                let id = app.config().identifier.clone();
+                data.ancestors()
+                    .find(|p| p.file_name().is_some_and(|n| n == id.as_str()))
+                    .unwrap_or(&data)
+                    .join("app_flutter")
+            };
             #[cfg(not(target_os = "android"))]
             let dir = app.path().document_dir()?;
             std::fs::create_dir_all(&dir)?;
