@@ -11,7 +11,7 @@ Gymoire is a portrait-first training and body-weight journal with a German-langu
 - `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, book medallion and SVG charts.
 - `src/format.ts`: German numbers, local calendar dates and display formatting.
-- `src/assets`: locally bundled OFL Crimson Pro and replaceable procedural SVG iron/parchment textures. Styling and texture variables are in `src/style.css`.
+- `src/assets`: locally bundled OFL Crimson Pro and replaceable procedural SVG parchment texture on a plain black background. Styling and texture variables are in `src/style.css`.
 - `scripts`: WASM build and generated Android orientation patch. iOS orientation is specified in `src-tauri/Info.ios.plist`.
 
 ## Data
