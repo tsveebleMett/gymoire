@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Tauri / web build outputs
+/node_modules/
+/dist/
+/src/wasm-pkg/
+/src-tauri/target/
+/src-tauri/gen/

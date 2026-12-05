@@ -1,0 +1,22 @@
+[workspace]
+members = [".", "core", "wasm"]
+default-members = [".", "core"]
+resolver = "2"
+
+[package]
+name = "gymoire"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "gymoire_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+gymoire-core = { path = "core" }
+serde_json = "1"
+chrono = { version = "0.4", features = ["serde"] }

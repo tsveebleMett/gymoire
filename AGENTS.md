@@ -1,11 +1,10 @@
 # AGENTS.md
 
-Gymoire is a Flutter gym and body weight tracker with a strongman bear mascot (Bench Mark); data is stored locally.
+Gymoire is a Tauri 2 training journal with a React/TypeScript frontend and a Rust core. The frontend is currently a placeholder.
 
-- Architecture, data model and known limits: [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md)
-- Setup and run: [README.md](README.md)
-- Before handing over a change, run `flutter analyze` and `flutter test`.
-- Keep `lib/domain/` free of Flutter imports.
-- Import `package:material_ui/material_ui.dart`, not the deprecated `package:flutter/material.dart`.
-- Never change the ids in `lib/domain/exercise_catalog.dart`; logged sets refer to them.
-- Changes to the persisted JSON must stay readable for existing files or bump `version` with a migration.
+- Read [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) and [README.md](README.md).
+- Keep domain rules in `src-tauri/core`, independent of Tauri and browser APIs.
+- Never change catalog IDs; stored sets refer to them.
+- Preserve compatibility with version-1 Flutter JSON, or add an explicit migration.
+- Run `cargo test` and `cargo check` in `src-tauri`, then `npm run typecheck` and `npm run build` at the root.
+- Use original, procedural artwork and local fonts only. Do not copy game assets.
