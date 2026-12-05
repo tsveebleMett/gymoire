@@ -53,3 +53,4 @@ app.*.map.json
 /src/wasm-pkg/
 /src-tauri/target/
 /src-tauri/gen/
+/ui-screens/

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Gymoire is a Tauri 2 training journal with a React/TypeScript frontend and a Rust core. The frontend is currently a placeholder.
+Gymoire is a Tauri 2 training journal with a portrait-first React/TypeScript quest-book interface and a Rust core.
 
 - Read [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) and [README.md](README.md).
 - Keep domain rules in `src-tauri/core`, independent of Tauri and browser APIs.

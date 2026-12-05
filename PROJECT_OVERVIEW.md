@@ -1,6 +1,6 @@
 # Project Overview
 
-Gymoire is a portrait-first training and body-weight journal. Its frontend is currently a placeholder, not a finished application.
+Gymoire is a portrait-first training and body-weight journal with a German-language, offline React interface styled as an aged quest book. It supports workouts, calendar backfilling, progress statistics and body-weight tracking without a mascot.
 
 ## Architecture
 
@@ -8,7 +8,10 @@ Gymoire is a portrait-first training and body-weight journal. Its frontend is cu
 - `src-tauri/src`: Tauri 2 commands and native file storage.
 - `src-tauri/wasm`: wasm-bindgen exports and browser localStorage implementation.
 - `src/engine`: typed API and runtime selection between Tauri invoke and WASM.
-- `src`: React 18, TypeScript, Vite and Tailwind 3. The four journal screens are not yet implemented.
+- `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
+- `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, book medallion and SVG charts.
+- `src/format.ts`: German numbers, local calendar dates and display formatting.
+- `src/assets`: locally bundled OFL Crimson Pro and replaceable procedural SVG iron/parchment textures. Styling and texture variables are in `src/style.css`.
 - `scripts`: WASM build and generated Android orientation patch. iOS orientation is specified in `src-tauri/Info.ios.plist`.
 
 ## Data
@@ -21,6 +24,19 @@ The Android storage path attempts to preserve Flutter's `app_flutter` documents 
 
 Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes after the last set. Training weeks start Monday. Streaks end today or yesterday. Epley 1RM is capped at 12 repetitions; bodyweight sessions use maximum repetitions. Weekly goal is three training days.
 
+## Interface
+
+- Today shows weekly goal progress, today's set count and volume, record/rest information and the daily log.
+- Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.
+- Exercise selection supports text and muscle-group filters, the five most recent exercises and custom exercises.
+- Set entry uses 2.5 kg and one-repetition steppers, prefills the last set for repetition, and supports editing and deletion with undo.
+- Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
+- Weight supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
+- Line-chart points are selectable. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
+- Layout targets 360–430 px portrait viewports, applies safe-area insets, disables viewport zoom and shows a rotate-to-portrait guard in mobile landscape. Native platform orientation still needs a device check; manifest transformation and iOS configuration have automated coverage.
+
 ## Checks
 
-Run `cargo test` and `cargo check` from `src-tauri`, and `npm run typecheck` and `npm run build` at repository root.
+Run `cargo test --manifest-path src-tauri/Cargo.toml --workspace`, `cargo check --manifest-path src-tauri/Cargo.toml --workspace`, `npm run typecheck`, `npm run build`, and `node --test scripts/orientation.test.mjs` at repository root.
+
+`scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data is included in the production interface.
