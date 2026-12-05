@@ -249,16 +249,15 @@ small,
 .parchment {
   background-color: var(--paper-light);
   background-image:
+    /* Single right-hand page: binding shadow on the left edge only. */
     linear-gradient(
       90deg,
-      #76431638,
-      transparent 9%,
-      #fff0c433 42%,
-      #633b1724 48%,
-      #67401933 49%,
-      #f6dda42e 52%,
-      transparent 90%,
-      #633b1745
+      #4a2a1270,
+      #6b3d1a38 3%,
+      #fff0c42e 9%,
+      transparent 22%,
+      transparent 88%,
+      #633b1740
     ),
     radial-gradient(ellipse at 10% 12%, #8d562b25, transparent 30%),
     radial-gradient(ellipse at 87% 68%, #89532124, transparent 25%),
