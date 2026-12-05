@@ -181,6 +181,23 @@ small,
   font-size: 35px;
   line-height: 1;
 }
+/* Worn leather cover showing above, below and right of the right-hand page. */
+.book-cover {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 9px 10px 9px 0;
+  border-radius: 0 10px 10px 0;
+  background:
+    radial-gradient(ellipse 140% 100% at 40% 50%, transparent 55%, #0d0402cc),
+    url("./assets/textures/leather.svg") 0 0 / 100% 100%;
+  box-shadow:
+    inset 0 2px 1px #a0533344,
+    inset -2px 0 2px #00000099,
+    inset 0 -2px 2px #00000099,
+    0 3px 8px #000;
+}
 .page {
   min-height: 0;
   flex: 1;

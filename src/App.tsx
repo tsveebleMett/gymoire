@@ -188,46 +188,48 @@ export default function App() {
           icon={detail ? Dumbbell : tabs.find(({ name }) => name === tab)!.icon}
           close={detail ? () => setDetail(null) : undefined}
         />
-        <div className="page parchment">
-          <ScrollArea key={detail?.id ?? tab}>
-            {!data ? (
-              <ResourceError error={state.error} />
-            ) : detail ? (
-              <ExerciseDetail exercise={detail} revision={revision} />
-            ) : tab === "Heute" ? (
-              <>
-                <p className="muted">{longDay(today)}</p>
-                <TodaySummary revision={revision} today={today} />
-                {dayLog(today)}
-              </>
-            ) : tab === "Kalender" ? (
-              <Calendar
-                snapshot={data.snapshot}
-                exercises={data.exercises}
-                dayLog={dayLog}
-                today={today}
-              />
-            ) : tab === "Statistik" ? (
-              <Statistics
-                revision={revision}
-                snapshot={data.snapshot}
-                exercises={data.exercises}
-                onDetail={setDetail}
-              />
-            ) : (
-              <Weight
-                snapshot={data.snapshot}
-                onEdit={(day) => setModal({ type: "weight", day })}
-                onDelete={(weight) => {
-                  void mutate(
-                    () => api.deleteWeight(weight.day.slice(0, 10)),
-                    "Gewichtseintrag gelöscht",
-                    () => api.restoreWeight(weight),
-                  ).catch(() => {});
-                }}
-              />
-            )}
-          </ScrollArea>
+        <div className="book-cover">
+          <div className="page parchment">
+            <ScrollArea key={detail?.id ?? tab}>
+              {!data ? (
+                <ResourceError error={state.error} />
+              ) : detail ? (
+                <ExerciseDetail exercise={detail} revision={revision} />
+              ) : tab === "Heute" ? (
+                <>
+                  <p className="muted">{longDay(today)}</p>
+                  <TodaySummary revision={revision} today={today} />
+                  {dayLog(today)}
+                </>
+              ) : tab === "Kalender" ? (
+                <Calendar
+                  snapshot={data.snapshot}
+                  exercises={data.exercises}
+                  dayLog={dayLog}
+                  today={today}
+                />
+              ) : tab === "Statistik" ? (
+                <Statistics
+                  revision={revision}
+                  snapshot={data.snapshot}
+                  exercises={data.exercises}
+                  onDetail={setDetail}
+                />
+              ) : (
+                <Weight
+                  snapshot={data.snapshot}
+                  onEdit={(day) => setModal({ type: "weight", day })}
+                  onDelete={(weight) => {
+                    void mutate(
+                      () => api.deleteWeight(weight.day.slice(0, 10)),
+                      "Gewichtseintrag gelöscht",
+                      () => api.restoreWeight(weight),
+                    ).catch(() => {});
+                  }}
+                />
+              )}
+            </ScrollArea>
+          </div>
         </div>
         <nav className="bottom-bar" aria-label="Hauptnavigation">
           {tabs.map(({ name, icon: Icon }) => (
