@@ -1,5 +1,36 @@
 let context: AudioContext | undefined;
-let noise: AudioBuffer | undefined;
+
+// Stiff, brittle old paper: sparse irregular crackle grains instead of a smooth
+// hiss, a faint dry rustle underneath, and a short thump when the page lands.
+const DURATION = 0.42;
+
+function crackleBuffer(audio: AudioContext): AudioBuffer {
+  const rate = audio.sampleRate;
+  const buffer = audio.createBuffer(1, Math.ceil(rate * DURATION), rate);
+  const out = buffer.getChannelData(0);
+  // Density follows the gesture: lift (sparse), bend (dense), release (sparse).
+  const density = (t: number) =>
+    t < 0.06 ? 0.25 : t < 0.24 ? 1 : t < 0.3 ? 0.45 : 0.12;
+  let t = 0;
+  while (t < DURATION - 0.01) {
+    t += (0.0015 + Math.random() * 0.009) / density(t);
+    const start = Math.floor(t * rate);
+    const length = Math.floor(rate * (0.0006 + Math.random() * 0.0035));
+    const amp = (0.25 + Math.random() ** 2 * 0.75) * (Math.random() < 0.12 ? 1.6 : 1);
+    const decay = 3 + Math.random() * 5;
+    for (let i = 0; i < length && start + i < out.length; i++) {
+      out[start + i] += (Math.random() * 2 - 1) * amp * Math.exp((-decay * i) / length);
+    }
+  }
+  return buffer;
+}
+
+function noiseBuffer(audio: AudioContext, seconds: number): AudioBuffer {
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * seconds), audio.sampleRate);
+  const out = buffer.getChannelData(0);
+  for (let i = 0; i < out.length; i++) out[i] = Math.random() * 2 - 1;
+  return buffer;
+}
 
 // Called only by tab clicks: no files, microphone access or native permissions.
 export async function playPageTurn(): Promise<void> {
@@ -8,64 +39,72 @@ export async function playPageTurn(): Promise<void> {
     const audio = context;
     if (audio.state === "suspended") await audio.resume();
     if (audio.state !== "running") return;
-    if (!noise) {
-      noise = audio.createBuffer(
-        1,
-        Math.ceil(audio.sampleRate * 0.34),
-        audio.sampleRate,
-      );
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    }
     const now = audio.currentTime;
-    for (const [offset, duration, frequency, peak] of [
-      [0, 0.19, 1100, 0.1],
-      [0.045, 0.23, 2200, 0.085],
-      [0.13, 0.2, 1500, 0.065],
-    ]) {
-      const source = audio.createBufferSource();
-      const filter = audio.createBiquadFilter();
-      const gain = audio.createGain();
-      const start = now + offset;
-      source.buffer = noise;
-      filter.type = "bandpass";
-      filter.Q.value = 0.7;
-      filter.frequency.setValueAtTime(frequency, start);
-      filter.frequency.exponentialRampToValueAtTime(
-        frequency * 1.65,
-        start + duration * 0.4,
-      );
-      filter.frequency.exponentialRampToValueAtTime(
-        frequency * 0.6,
-        start + duration,
-      );
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(peak, start + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
-      source.connect(filter).connect(gain).connect(audio.destination);
-      source.onended = () => {
-        source.disconnect();
-        filter.disconnect();
-        gain.disconnect();
-      };
-      source.start(start);
-      source.stop(start + duration);
-    }
-    const flap = audio.createOscillator();
-    const gain = audio.createGain();
-    flap.type = "sine";
-    flap.frequency.setValueAtTime(130, now + 0.23);
-    flap.frequency.exponentialRampToValueAtTime(55, now + 0.33);
-    gain.gain.setValueAtTime(0, now + 0.23);
-    gain.gain.linearRampToValueAtTime(0.035, now + 0.245);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-    flap.connect(gain).connect(audio.destination);
-    flap.onended = () => {
-      flap.disconnect();
-      gain.disconnect();
-    };
-    flap.start(now + 0.23);
-    flap.stop(now + 0.34);
+    const master = audio.createGain();
+    master.gain.value = 0.9;
+    master.connect(audio.destination);
+
+    // Crackle: a fresh random grain pattern each time so turns never repeat.
+    const crackle = audio.createBufferSource();
+    crackle.buffer = crackleBuffer(audio);
+    const highpass = audio.createBiquadFilter();
+    highpass.type = "highpass";
+    highpass.frequency.value = 1400;
+    const presence = audio.createBiquadFilter();
+    presence.type = "peaking";
+    presence.frequency.value = 3200;
+    presence.Q.value = 0.9;
+    presence.gain.value = 6;
+    const crackleGain = audio.createGain();
+    crackleGain.gain.value = 0.22;
+    crackle.connect(highpass).connect(presence).connect(crackleGain).connect(master);
+    crackle.start(now);
+
+    // Faint dry rustle under the crackle (kept low so it does not hiss).
+    const rustle = audio.createBufferSource();
+    rustle.buffer = noiseBuffer(audio, 0.3);
+    const band = audio.createBiquadFilter();
+    band.type = "bandpass";
+    band.Q.value = 1.4;
+    band.frequency.setValueAtTime(900, now + 0.03);
+    band.frequency.exponentialRampToValueAtTime(2400, now + 0.18);
+    band.frequency.exponentialRampToValueAtTime(1100, now + 0.3);
+    const rustleGain = audio.createGain();
+    rustleGain.gain.setValueAtTime(0, now + 0.03);
+    rustleGain.gain.linearRampToValueAtTime(0.022, now + 0.12);
+    rustleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+    rustle.connect(band).connect(rustleGain).connect(master);
+    rustle.start(now + 0.03);
+    rustle.stop(now + 0.32);
+
+    // Landing: short low-passed noise thump plus a dull low body.
+    const land = now + 0.3;
+    const thump = audio.createBufferSource();
+    thump.buffer = noiseBuffer(audio, 0.08);
+    const lowpass = audio.createBiquadFilter();
+    lowpass.type = "lowpass";
+    lowpass.frequency.value = 700;
+    const thumpGain = audio.createGain();
+    thumpGain.gain.setValueAtTime(0, land);
+    thumpGain.gain.linearRampToValueAtTime(0.16, land + 0.004);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, land + 0.07);
+    thump.connect(lowpass).connect(thumpGain).connect(master);
+    thump.start(land);
+    thump.stop(land + 0.08);
+
+    const body = audio.createOscillator();
+    const bodyGain = audio.createGain();
+    body.type = "sine";
+    body.frequency.setValueAtTime(110, land);
+    body.frequency.exponentialRampToValueAtTime(60, land + 0.08);
+    bodyGain.gain.setValueAtTime(0, land);
+    bodyGain.gain.linearRampToValueAtTime(0.05, land + 0.006);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, land + 0.09);
+    body.connect(bodyGain).connect(master);
+    body.start(land);
+    body.stop(land + 0.1);
+
+    body.onended = () => master.disconnect();
   } catch {
     // Audio is optional; unsupported or blocked contexts must not affect navigation.
   }

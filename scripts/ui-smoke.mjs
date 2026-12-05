@@ -116,7 +116,7 @@ try {
     await click(tab);
     await page.waitForFunction((count) => window.audioSpy.flaps === count + 1, before.flaps);
     const after = await page.evaluate(() => ({ ...window.audioSpy }));
-    check(`Tab ${tab} plays three rustles and one flap`,
+    check(`Tab ${tab} plays crackle, rustle, landing thump and body`,
       after.rustles === before.rustles + 3 && after.flaps === before.flaps + 1);
     check(`Tab ${tab} uses its navigation icon`,
       await page.locator(`.app > .book-header .medallion .lucide-${icon}`).count() === 1);
