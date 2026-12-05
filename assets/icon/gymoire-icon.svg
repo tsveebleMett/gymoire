@@ -1,149 +1,192 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <!-- Original Gymoire app icon: a painted ability-icon style tome with a dumbbell. -->
+  <!--
+    Original Gymoire app icon: a painted ability-icon style tome with a dumbbell.
+    Circle-safe: full-bleed background, all content inside a centred circle of
+    radius 330 so Android adaptive masks (visible diameter ~66%) keep the motif.
+  -->
   <defs>
-    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
-      <stop offset="0" stop-color="#7a4a1c"/>
-      <stop offset=".45" stop-color="#3a1f0d"/>
-      <stop offset="1" stop-color="#0c0604"/>
+    <radialGradient id="sky" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#ffb347"/>
+      <stop offset=".18" stop-color="#c2561c"/>
+      <stop offset=".45" stop-color="#4a1a12"/>
+      <stop offset=".75" stop-color="#1a0c10"/>
+      <stop offset="1" stop-color="#070407"/>
     </radialGradient>
-    <radialGradient id="glow" cx="50%" cy="48%" r="45%">
-      <stop offset="0" stop-color="#ffcf6a" stop-opacity=".75"/>
-      <stop offset=".5" stop-color="#e08a22" stop-opacity=".25"/>
-      <stop offset="1" stop-color="#e08a22" stop-opacity="0"/>
+    <radialGradient id="ringGold" cx="50%" cy="50%" r="50%">
+      <stop offset=".905" stop-color="#3b2507"/>
+      <stop offset=".925" stop-color="#f7dc8a"/>
+      <stop offset=".95" stop-color="#b98425"/>
+      <stop offset=".972" stop-color="#5d3c0b"/>
+      <stop offset=".99" stop-color="#e5bd5c"/>
+      <stop offset="1" stop-color="#2a1a05"/>
     </radialGradient>
-    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#c0392b"/>
-      <stop offset=".5" stop-color="#7d1a14"/>
-      <stop offset="1" stop-color="#3a0907"/>
+    <linearGradient id="ringShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d04a2c"/>
+      <stop offset=".35" stop-color="#8e1f16"/>
+      <stop offset=".75" stop-color="#4e0c09"/>
+      <stop offset="1" stop-color="#240504"/>
     </linearGradient>
     <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#2a0705"/>
-      <stop offset=".5" stop-color="#8e2219"/>
-      <stop offset="1" stop-color="#3b0a07"/>
+      <stop offset="0" stop-color="#1f0403"/>
+      <stop offset=".45" stop-color="#9b2a1c"/>
+      <stop offset="1" stop-color="#2e0705"/>
     </linearGradient>
-    <linearGradient id="pages" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f6e4b4"/>
-      <stop offset="1" stop-color="#b98a4a"/>
+    <linearGradient id="pages" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff0c4"/>
+      <stop offset="1" stop-color="#a8773c"/>
     </linearGradient>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fff2b0"/>
-      <stop offset=".35" stop-color="#e2b04a"/>
-      <stop offset=".7" stop-color="#9a6a1c"/>
-      <stop offset="1" stop-color="#4a300a"/>
+      <stop offset="0" stop-color="#fff6c2"/>
+      <stop offset=".3" stop-color="#f0c35a"/>
+      <stop offset=".65" stop-color="#a26e1a"/>
+      <stop offset="1" stop-color="#462b06"/>
     </linearGradient>
     <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f4f6f8"/>
-      <stop offset=".3" stop-color="#a9b2ba"/>
-      <stop offset=".65" stop-color="#4b545c"/>
-      <stop offset="1" stop-color="#1b2026"/>
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".25" stop-color="#c3ccd4"/>
+      <stop offset=".6" stop-color="#55606a"/>
+      <stop offset="1" stop-color="#14181c"/>
     </linearGradient>
-    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6b7480"/>
-      <stop offset=".4" stop-color="#2b3138"/>
-      <stop offset="1" stop-color="#0d1013"/>
+    <linearGradient id="iron" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b96a1"/>
+      <stop offset=".35" stop-color="#363e46"/>
+      <stop offset="1" stop-color="#0a0c0f"/>
     </linearGradient>
-    <linearGradient id="bevelLight" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#d9c48a"/>
-      <stop offset=".5" stop-color="#6e5a2c"/>
-      <stop offset="1" stop-color="#1e1508"/>
-    </linearGradient>
-    <filter id="paint" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="9"/>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/>
+      <stop offset=".4" stop-color="#ff9d2e" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="paint" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="12"/>
     </filter>
-    <filter id="grain">
-      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9"/>
-      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 0"/>
-      <feComposite in2="SourceGraphic" operator="in"/>
+    <filter id="smoke" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="5" seed="3"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .95  0 0 0 0 .55  0 0 0 0 .2  0 0 0 .9 -.25"/>
     </filter>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#000" flood-opacity=".75"/>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="5"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 -.12"/>
     </filter>
-    <clipPath id="inner"><rect x="64" y="64" width="896" height="896"/></clipPath>
+    <filter id="leatherTex" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="8"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .7 -.25"/>
+    </filter>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="6" dy="22" stdDeviation="14" flood-color="#000" flood-opacity=".8"/>
+    </filter>
+    <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <clipPath id="disc"><circle cx="512" cy="512" r="300"/></clipPath>
+    <clipPath id="cover"><path d="M368 318 L668 300 L688 690 L384 712 Z"/></clipPath>
   </defs>
 
-  <!-- Painted background -->
-  <rect width="1024" height="1024" fill="#000"/>
-  <g clip-path="url(#inner)">
-    <rect x="64" y="64" width="896" height="896" fill="url(#bg)"/>
-    <circle cx="512" cy="470" r="420" fill="url(#glow)"/>
-    <g filter="url(#paint)" opacity=".5">
-      <path d="M120 820 Q300 700 512 760 T920 700 L960 960 L64 960Z" fill="#1a0c05"/>
-    </g>
+  <!-- Full-bleed painted backdrop (visible behind any launcher mask) -->
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <rect width="1024" height="1024" filter="url(#smoke)" opacity=".55"/>
 
-    <!-- Tome, slightly tilted -->
-    <g transform="rotate(-8 512 540)" filter="url(#shadow)">
-      <!-- back cover edge -->
-      <path d="M250 312 L792 292 L810 760 L264 790 Z" fill="#2a0907" transform="translate(10 16)"/>
+  <!-- Inner scene, clipped to the disc -->
+  <g clip-path="url(#disc)">
+    <rect x="200" y="200" width="624" height="624" fill="url(#sky)"/>
+    <rect x="200" y="200" width="624" height="624" filter="url(#smoke)" opacity=".7"/>
+    <circle cx="512" cy="500" r="230" fill="url(#glow)"/>
+
+    <!-- Tome -->
+    <g transform="rotate(-10 528 510)" filter="url(#drop)">
+      <!-- back cover -->
+      <path d="M392 336 L690 316 L712 712 L404 734 Z" fill="#2a0806"/>
       <!-- page block -->
-      <path d="M262 290 L782 272 L800 744 L276 772 Z" fill="url(#pages)"/>
-      <g stroke="#8a6230" stroke-width="3" opacity=".6">
-        <path d="M790 320 L798 730"/><path d="M780 318 L788 734"/><path d="M770 316 L778 738"/>
-        <path d="M300 760 L770 736"/><path d="M300 752 L770 728"/>
+      <path d="M380 326 L680 308 L700 702 L394 724 Z" fill="url(#pages)"/>
+      <g stroke="#7d5428" stroke-width="2.5" opacity=".55" fill="none">
+        <path d="M684 330 L702 692"/><path d="M676 328 L694 694"/><path d="M692 336 L708 690"/>
+        <path d="M400 718 L694 698"/><path d="M402 712 L692 692"/>
       </g>
       <!-- front cover -->
-      <path d="M232 272 L758 254 L776 718 L246 746 Z" fill="url(#cover)" filter="url(#paint)"/>
+      <g filter="url(#paint)">
+        <path d="M368 318 L668 300 L688 690 L384 712 Z" fill="url(#leather)"/>
+        <g clip-path="url(#cover)">
+          <rect x="340" y="280" width="380" height="460" filter="url(#leatherTex)"/>
+          <path d="M368 318 L540 306 L400 520 Z" fill="#fff" opacity=".1"/>
+        </g>
+      </g>
       <!-- spine -->
-      <path d="M200 280 L246 272 L262 744 L214 754 Z" fill="url(#spine)"/>
-      <g stroke="url(#gold)" stroke-width="12">
-        <path d="M206 360 L250 354"/><path d="M210 520 L254 514"/><path d="M214 680 L258 674"/>
+      <path d="M330 326 L372 318 L388 712 L344 722 Z" fill="url(#spine)"/>
+      <g fill="url(#gold)" stroke="#2c1a04" stroke-width="3">
+        <rect x="333" y="390" width="50" height="18" rx="5" transform="rotate(-3 358 399)"/>
+        <rect x="338" y="512" width="50" height="18" rx="5" transform="rotate(-3 363 521)"/>
+        <rect x="343" y="634" width="50" height="18" rx="5" transform="rotate(-3 368 643)"/>
       </g>
-      <!-- gold frame on the cover -->
-      <path d="M282 306 L718 292 L732 680 L294 702 Z" fill="none" stroke="url(#gold)" stroke-width="10"/>
-      <path d="M302 326 L700 314 L712 662 L312 682 Z" fill="none" stroke="#e8bc58" stroke-width="3" opacity=".7"/>
+      <!-- tooled gold border -->
+      <path d="M398 346 L640 332 L656 664 L412 680 Z" fill="none" stroke="url(#gold)" stroke-width="9"/>
+      <path d="M414 362 L626 350 L640 648 L426 662 Z" fill="none" stroke="#f3c860" stroke-width="2.5" opacity=".75"/>
       <!-- brass corners -->
-      <g fill="url(#gold)" stroke="#3a2406" stroke-width="4">
-        <path d="M232 272 L330 268 L322 296 L262 300 L268 362 L238 368 Z"/>
-        <path d="M758 254 L766 352 L738 352 L732 288 L668 292 L664 258 Z"/>
-        <path d="M776 718 L680 724 L684 694 L746 690 L742 626 L772 622 Z"/>
-        <path d="M246 746 L242 650 L272 648 L276 712 L340 708 L344 742 Z"/>
+      <g fill="url(#gold)" stroke="#2c1a04" stroke-width="4">
+        <path d="M368 318 L446 314 L440 338 L392 342 L396 392 L372 396 Z"/>
+        <path d="M668 300 L674 380 L650 380 L646 326 L596 330 L594 304 Z"/>
+        <path d="M688 690 L610 696 L614 672 L662 668 L658 618 L684 614 Z"/>
+        <path d="M384 712 L380 632 L406 630 L410 686 L460 682 L462 708 Z"/>
       </g>
-      <!-- leather sheen -->
-      <path d="M262 290 L520 280 L300 520 Z" fill="#fff" opacity=".07"/>
+      <!-- clasp -->
+      <path d="M664 470 L712 466 L716 530 L668 534 Z" fill="#3a0a07" stroke="#1a0302" stroke-width="3"/>
+      <rect x="688" y="478" width="34" height="46" rx="6" fill="url(#gold)" stroke="#2c1a04" stroke-width="4"/>
+    </g>
 
-      <!-- Dumbbell across the cover -->
-      <g transform="rotate(-20 505 495)">
-        <!-- bar -->
-        <rect x="300" y="478" width="410" height="34" rx="12" fill="url(#steel)" stroke="#0b0d10" stroke-width="6"/>
-        <!-- knurl -->
-        <g stroke="#2c3238" stroke-width="3" opacity=".7">
-          <path d="M450 482 L446 508"/><path d="M466 482 L462 508"/><path d="M482 482 L478 508"/>
-          <path d="M498 482 L494 508"/><path d="M514 482 L510 508"/><path d="M530 482 L526 508"/>
-          <path d="M546 482 L542 508"/><path d="M562 482 L558 508"/>
-        </g>
-        <!-- left plates -->
-        <rect x="318" y="392" width="44" height="206" rx="10" fill="url(#plate)" stroke="#050607" stroke-width="6"/>
-        <rect x="364" y="418" width="34" height="154" rx="8" fill="url(#plate)" stroke="#050607" stroke-width="6"/>
-        <rect x="268" y="452" width="50" height="86" rx="10" fill="url(#steel)" stroke="#050607" stroke-width="6"/>
-        <!-- right plates -->
-        <rect x="648" y="392" width="44" height="206" rx="10" fill="url(#plate)" stroke="#050607" stroke-width="6"/>
-        <rect x="612" y="418" width="34" height="154" rx="8" fill="url(#plate)" stroke="#050607" stroke-width="6"/>
-        <rect x="692" y="452" width="50" height="86" rx="10" fill="url(#steel)" stroke="#050607" stroke-width="6"/>
-        <!-- highlights -->
-        <g fill="#fff" opacity=".45">
-          <rect x="324" y="400" width="8" height="186" rx="4"/>
-          <rect x="654" y="400" width="8" height="186" rx="4"/>
-          <rect x="306" y="482" width="400" height="6" rx="3"/>
-        </g>
+    <!-- Dumbbell, large and in front -->
+    <g transform="rotate(-32 512 520)" filter="url(#drop)">
+      <circle cx="512" cy="520" r="150" fill="url(#glow)" filter="url(#softGlow)" opacity=".6"/>
+      <rect x="318" y="502" width="388" height="36" rx="14" fill="url(#steel)" stroke="#07090b" stroke-width="7"/>
+      <g stroke="#29313a" stroke-width="3" opacity=".75">
+        <path d="M462 507 L458 533"/><path d="M476 507 L472 533"/><path d="M490 507 L486 533"/>
+        <path d="M504 507 L500 533"/><path d="M518 507 L514 533"/><path d="M532 507 L528 533"/>
+        <path d="M546 507 L542 533"/><path d="M560 507 L556 533"/>
+      </g>
+      <!-- left plates -->
+      <rect x="336" y="404" width="52" height="232" rx="12" fill="url(#iron)" stroke="#040506" stroke-width="7"/>
+      <rect x="390" y="432" width="40" height="176" rx="10" fill="url(#iron)" stroke="#040506" stroke-width="7"/>
+      <rect x="290" y="476" width="50" height="88" rx="12" fill="url(#steel)" stroke="#040506" stroke-width="7"/>
+      <!-- right plates -->
+      <rect x="636" y="404" width="52" height="232" rx="12" fill="url(#iron)" stroke="#040506" stroke-width="7"/>
+      <rect x="594" y="432" width="40" height="176" rx="10" fill="url(#iron)" stroke="#040506" stroke-width="7"/>
+      <rect x="684" y="476" width="50" height="88" rx="12" fill="url(#steel)" stroke="#040506" stroke-width="7"/>
+      <!-- gold rune bands on the plates -->
+      <g stroke="url(#gold)" stroke-width="6" fill="none">
+        <path d="M342 466 L382 466"/><path d="M342 574 L382 574"/>
+        <path d="M642 466 L682 466"/><path d="M642 574 L682 574"/>
+      </g>
+      <g fill="#fff" opacity=".5">
+        <rect x="343" y="414" width="9" height="212" rx="4"/>
+        <rect x="643" y="414" width="9" height="212" rx="4"/>
+        <rect x="324" y="507" width="376" height="7" rx="3"/>
       </g>
     </g>
 
-    <!-- magical sparks -->
+    <!-- embers -->
     <g fill="#ffe7a0">
-      <circle cx="210" cy="190" r="7" opacity=".9"/>
-      <circle cx="820" cy="210" r="5" opacity=".8"/>
-      <circle cx="860" cy="560" r="6" opacity=".7"/>
-      <circle cx="170" cy="620" r="4" opacity=".7"/>
-      <circle cx="760" cy="840" r="5" opacity=".6"/>
+      <circle cx="330" cy="330" r="6"/><circle cx="700" cy="300" r="5"/>
+      <circle cx="730" cy="640" r="6" opacity=".8"/><circle cx="300" cy="660" r="4" opacity=".8"/>
+      <circle cx="620" cy="760" r="4" opacity=".7"/><circle cx="420" cy="260" r="3"/>
     </g>
-    <rect x="64" y="64" width="896" height="896" filter="url(#grain)" fill="#fff"/>
-    <!-- vignette -->
-    <rect x="64" y="64" width="896" height="896" fill="none" stroke="#000" stroke-width="60" opacity=".45"/>
+    <rect x="200" y="200" width="624" height="624" filter="url(#grain)" opacity=".7"/>
+    <!-- inner vignette -->
+    <circle cx="512" cy="512" r="300" fill="none" stroke="#000" stroke-width="70" opacity=".45" filter="url(#softGlow)"/>
   </g>
 
-  <!-- Bevelled icon frame -->
-  <rect x="32" y="32" width="960" height="960" fill="none" stroke="url(#bevelLight)" stroke-width="64"/>
-  <rect x="6" y="6" width="1012" height="1012" fill="none" stroke="#050403" stroke-width="12"/>
-  <rect x="62" y="62" width="900" height="900" fill="none" stroke="#050403" stroke-width="6"/>
-  <path d="M0 0 L64 64 M1024 0 L960 64 M0 1024 L64 960 M1024 1024 L960 960" stroke="#000" stroke-width="5" opacity=".6"/>
+  <!-- Gold ring frame -->
+  <path fill="url(#ringGold)" fill-rule="evenodd"
+        d="M182 512a330 330 0 1 0 660 0a330 330 0 1 0 -660 0Z M212 512a300 300 0 1 0 600 0a300 300 0 1 0 -600 0Z"/>
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#120b03" stroke-width="6"/>
+  <circle cx="512" cy="512" r="315" fill="none" stroke="url(#ringShade)" stroke-width="28"/>
+  <circle cx="512" cy="512" r="331" fill="none" stroke="#0b0602" stroke-width="5"/>
+  <!-- studs -->
+  <g fill="url(#gold)" stroke="#241503" stroke-width="4">
+    <circle cx="512" cy="197" r="14"/><circle cx="827" cy="512" r="14"/>
+    <circle cx="512" cy="827" r="14"/><circle cx="197" cy="512" r="14"/>
+  </g>
 </svg>

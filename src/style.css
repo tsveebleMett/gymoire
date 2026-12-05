@@ -192,26 +192,19 @@ small,
   position: relative;
   overflow: hidden;
   border: 1px solid #151c17;
+  /* Ragged, worn page edge. */
   clip-path: polygon(
-    0 0.4%,
-    16% 0.1%,
-    31% 0.45%,
-    48% 0,
-    70% 0.25%,
-    89% 0,
-    100% 0.6%,
-    99.7% 20%,
-    100% 44%,
-    99.7% 75%,
-    100% 99.5%,
-    83% 99.8%,
-    64% 99.5%,
-    42% 100%,
-    21% 99.6%,
-    0 99.8%,
-    0.4% 72%,
-    0 44%,
-    0.3% 18%
+    0 0.6%, 5% 0.2%, 9% 0.7%, 14% 0.1%, 19% 0.5%, 24% 0.9%, 28% 0.3%, 34% 0.6%,
+    39% 0, 45% 0.5%, 50% 0.2%, 56% 0.8%, 61% 0.3%, 67% 0.6%, 72% 0.1%, 78% 0.5%,
+    83% 0.2%, 88% 0.8%, 93% 0.3%, 97% 0.6%, 100% 1%,
+    99.2% 6%, 100% 11%, 99.4% 17%, 99.9% 23%, 98.9% 29%, 99.8% 35%, 99.3% 41%,
+    100% 47%, 99.1% 53%, 99.8% 59%, 99.4% 65%, 100% 71%, 98.8% 77%, 99.7% 83%,
+    99.2% 89%, 99.9% 95%, 99.4% 99.2%,
+    95% 99.7%, 90% 99.1%, 85% 99.8%, 79% 99.3%, 74% 100%, 68% 99.4%, 63% 99.8%,
+    57% 99.2%, 52% 99.9%, 46% 99.4%, 41% 99.8%, 35% 99.1%, 30% 99.7%, 24% 99.3%,
+    19% 100%, 13% 99.4%, 8% 99.8%, 3% 99.3%, 0 99.6%,
+    0.6% 93%, 0.1% 86%, 0.7% 79%, 0.2% 71%, 0.5% 63%, 0 55%, 0.6% 47%, 0.2% 39%,
+    0.7% 31%, 0.1% 23%, 0.5% 15%, 0 8%
   );
 }
 .parchment {
@@ -227,12 +220,17 @@ small,
       transparent 88%,
       #633b1740
     ),
-    radial-gradient(ellipse at 10% 12%, #8d562b25, transparent 30%),
-    radial-gradient(ellipse at 87% 68%, #89532124, transparent 25%),
-    linear-gradient(145deg, #e8c88a66, #c99a5566), var(--texture-paper);
+    /* Aged, darkened corners and edges. */
+    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, #5a300f55 85%, #3a1d0899),
+    radial-gradient(ellipse at 10% 12%, #8d562b40, transparent 30%),
+    radial-gradient(ellipse at 87% 68%, #8953213a, transparent 25%),
+    radial-gradient(ellipse at 30% 92%, #7a45183a, transparent 28%),
+    linear-gradient(160deg, #e8c88a33, #b9874440), var(--texture-paper);
+  background-size: 100% 100%;
   box-shadow:
-    inset 0 0 14px 3px #6b3d2266,
-    inset 0 0 3px 1px #5a351c;
+    inset 0 0 28px 8px #5a2f0f88,
+    inset 0 0 8px 2px #3a1c08cc,
+    inset 0 0 2px 1px #1e0e04;
 }
 .scroll-area {
   height: 100%;
