@@ -26,12 +26,6 @@
       <feColorMatrix type="matrix" values="0 0 0 0 .25  0 0 0 0 .15  0 0 0 0 .05  0 0 0 .8 -.3"/>
     </filter>
     <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
-    <radialGradient id="ring" cx="50%" cy="50%" r="50%">
-      <stop offset=".72" stop-color="#6b3c14" stop-opacity="0"/>
-      <stop offset=".86" stop-color="#6b3c14" stop-opacity=".28"/>
-      <stop offset=".92" stop-color="#6b3c14" stop-opacity=".05"/>
-      <stop offset="1" stop-color="#6b3c14" stop-opacity="0"/>
-    </radialGradient>
   </defs>
   <rect width="600" height="1000" fill="#d8b271"/>
   <rect width="600" height="1000" filter="url(#light)" opacity=".55"/>
@@ -40,9 +34,6 @@
   <rect width="600" height="1000" filter="url(#fox)" opacity=".5"/>
   <rect width="600" height="1000" filter="url(#fibre)" opacity=".7"/>
   <rect width="600" height="1000" filter="url(#grain)" opacity=".8"/>
-  <!-- tea / water rings -->
-  <circle cx="470" cy="160" r="70" fill="url(#ring)"/>
-  <circle cx="120" cy="780" r="95" fill="url(#ring)" opacity=".8"/>
   <!-- old fold creases -->
   <g fill="none" filter="url(#soft)">
     <path d="M0 340 C150 336 300 348 600 330" stroke="#6b4018" stroke-width="5" opacity=".28"/>

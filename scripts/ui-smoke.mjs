@@ -22,6 +22,38 @@ const context = await browser.newContext({
   hasTouch: true,
 });
 const page = await context.newPage();
+await page.addInitScript(() => {
+  const NativeAudioContext = window.AudioContext;
+  window.audioSpy = { contexts: 0, rustles: 0, flaps: 0, resumes: 0 };
+  window.AudioContext = class extends NativeAudioContext {
+    constructor(...args) {
+      super(...args);
+      window.audioSpy.contexts++;
+    }
+    resume() {
+      window.audioSpy.resumes++;
+      return super.resume();
+    }
+    createBufferSource() {
+      const source = super.createBufferSource();
+      const start = source.start.bind(source);
+      source.start = (...args) => {
+        window.audioSpy.rustles++;
+        return start(...args);
+      };
+      return source;
+    }
+    createOscillator() {
+      const oscillator = super.createOscillator();
+      const start = oscillator.start.bind(oscillator);
+      oscillator.start = (...args) => {
+        window.audioSpy.flaps++;
+        return start(...args);
+      };
+      return oscillator;
+    }
+  };
+});
 await page.clock.setFixedTime(new Date(2026, 11, 5, 12));
 const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
@@ -41,6 +73,27 @@ const screenshot = async (name) => {
   )
     await click("Meldung schließen");
   await page.evaluate(() => document.fonts.ready);
+  check(
+    `Functional copy and no brand (${name})`,
+    await page.evaluate(() =>
+      !document.querySelector(".brand") &&
+      !/GYMOIRE · TRAININGSBUCH|Jeder Satz schreibt Geschichte|Dein heutiges Kapitel|DEINE TRAININGSCHRONIK|FORTSCHRITT WIRD SICHTBAR|IM GLEICHGEWICHT BLEIBEN|Deine Bestleistungen|Eine unbeschriebene Seite|In deinem Buch|Deine Geschichte beginnt hier/.test(document.body.innerText),
+    ),
+  );
+  if (!name.includes("portrait-guard")) {
+    check(
+      `Recognizable gold screen medallion (${name})`,
+      await page.evaluate(() => {
+        const header = document.querySelector(".dialog .book-header") ??
+          document.querySelector(".app > .book-header");
+        const icon = header.querySelector(".medallion svg");
+        const style = getComputedStyle(icon);
+        return icon.classList.contains("lucide") &&
+          icon.getBoundingClientRect().width === 36 &&
+          style.color === "rgb(232, 192, 112)";
+      }),
+    );
+  }
   await page.screenshot({ path: resolve(output, `${name}.png`) });
 };
 const snapshot = () =>
@@ -49,7 +102,30 @@ const snapshot = () =>
   );
 try {
   await page.goto(process.env.APP_URL || "http://localhost:1420");
-  await page.getByText("Eine unbeschriebene Seite").waitFor();
+  await page.getByText("Heute noch keine Sätze.", { exact: true }).waitFor();
+  check("AudioContext is lazy", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
+  await click("Heute");
+  check("Active tab is silent", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
+  for (const [tab, icon] of [
+    ["Kalender", "calendar-days"],
+    ["Statistik", "trending-up"],
+    ["Gewicht", "scale"],
+    ["Heute", "dumbbell"],
+  ]) {
+    const before = await page.evaluate(() => ({ ...window.audioSpy }));
+    await click(tab);
+    await page.waitForFunction((count) => window.audioSpy.flaps === count + 1, before.flaps);
+    const after = await page.evaluate(() => ({ ...window.audioSpy }));
+    check(`Tab ${tab} plays three rustles and one flap`,
+      after.rustles === before.rustles + 3 && after.flaps === before.flaps + 1);
+    check(`Tab ${tab} uses its navigation icon`,
+      await page.locator(`.app > .book-header .medallion .lucide-${icon}`).count() === 1);
+    await click(tab);
+    check(`Active tab ${tab} does not replay sound`,
+      (await page.evaluate(() => window.audioSpy.flaps)) === after.flaps);
+  }
+  check("Tab sound reuses one AudioContext",
+    (await page.evaluate(() => window.audioSpy.contexts)) === 1);
   await screenshot("01-heute-leer");
   await click("Übung eintragen");
   await page
@@ -171,7 +247,7 @@ try {
     }
   });
   await page.reload();
-  await page.getByText("Dein heutiges Kapitel").waitFor();
+  await page.getByRole("heading", { name: "Training", exact: true }).waitFor();
   await screenshot("05-heute-beispieldaten");
   check(
     "PR is marked in daily log",
@@ -233,6 +309,12 @@ try {
     (await page.locator(".page-content .card").count()) >= 30,
   );
   await click("Schließen");
+  const beforeDetail = await page.evaluate(() => window.audioSpy.flaps);
+  await page.locator(".record-tile").filter({ hasText: "Bankdrücken" }).click();
+  await page.getByRole("heading", { name: "Alle Sessions", exact: true }).waitFor();
+  await click("Statistik");
+  check("Returning from detail to the active tab is silent",
+    (await page.evaluate(() => window.audioSpy.flaps)) === beforeDetail);
   await click("Gewicht");
   await screenshot("09-gewicht");
   await click("Heutiges Gewicht ändern");
@@ -255,7 +337,7 @@ try {
   await page.getByText("Eintrag wiederhergestellt", { exact: true }).waitFor();
   check("Weight undo persisted", (await snapshot()).bodyWeights.length === 10);
   await page.reload();
-  await page.getByText("Dein heutiges Kapitel").waitFor();
+  await page.getByRole("heading", { name: "Training", exact: true }).waitFor();
   check("Storage survives reload", (await snapshot()).sets.length > 100);
   for (const width of [360, 390, 430]) {
     await page.setViewportSize({ width, height: 844 });
@@ -298,6 +380,35 @@ try {
         (el) => el.scrollTop > (el.scrollHeight - el.clientHeight) * 0.6,
       ),
   );
+  await page.evaluate(async () => {
+    const { api } = await import("/src/engine/api.ts");
+    for (let offset = 1; offset <= 3; offset++) {
+      const date = new Date();
+      date.setDate(date.getDate() - offset);
+      const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      await api.addSet("bench_press", 40, 8, day);
+    }
+  });
+  await page.reload();
+  await page.getByText(/Trainingstage in Folge – Ruhetag empfohlen/).waitFor();
+  check("Consecutive training days show a factual rest recommendation",
+    await page.getByText(/Trainingstage in Folge – Ruhetag empfohlen/).count() === 1);
+  await screenshot("09b-ruhehinweis");
+  const silentPage = await context.newPage();
+  const silentErrors = [];
+  silentPage.on("pageerror", (error) => silentErrors.push(String(error)));
+  await silentPage.addInitScript(() => {
+    window.AudioContext = class {
+      constructor() { throw new Error("Audio unavailable in test"); }
+    };
+  });
+  await silentPage.goto(process.env.APP_URL || "http://localhost:1420");
+  await silentPage.getByRole("heading", { name: "Training", exact: true }).waitFor();
+  await silentPage.getByRole("button", { name: "Kalender", exact: true }).click();
+  await silentPage.getByRole("heading", { name: "Kalender", exact: true }).waitFor();
+  check("Audio initialization failure does not block navigation or raise errors",
+    silentErrors.length === 0);
+  await silentPage.close();
   await page.setViewportSize({ width: 844, height: 390 });
   check(
     "Landscape blocked with portrait instruction",

@@ -9,7 +9,8 @@ Gymoire is a portrait-first training and body-weight journal with a German-langu
 - `src-tauri/wasm`: wasm-bindgen exports and browser localStorage implementation.
 - `src/engine`: typed API and runtime selection between Tauri invoke and WASM.
 - `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
-- `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, book medallion and SVG charts.
+- `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
+- `src/sound/pageTurn.ts`: original 340 ms page rustle synthesized with Web Audio; a lazy, reusable AudioContext, filtered noise bursts and a quiet low flap. No audio files or native permissions.
 - `src/format.ts`: German numbers, local calendar dates and display formatting.
 - `src/assets`: locally bundled OFL Crimson Pro and replaceable procedural SVG parchment texture on a plain black background. Styling and texture variables are in `src/style.css`.
 - `scripts`: WASM build and generated Android orientation patch. iOS orientation is specified in `src-tauri/Info.ios.plist`.
@@ -27,6 +28,8 @@ Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes
 ## Interface
 
 - Today shows weekly goal progress, today's set count and volume, record/rest information and the daily log.
+- Headers show only the screen name with a gold lucide icon matching the active tab or dialog. Interface copy is functional; the parchment retains stains, foxing, fibres, grain and creases, without tea rings.
+- Switching tabs plays the procedural page-turn sound; tapping the active tab is silent. Playback starts from a user gesture and audio failures do not block navigation. Android WebView uses the standard Web Audio output API, without microphone or native permission requests; device playback remains a native verification step.
 - Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.
 - Exercise selection supports text and muscle-group filters, the five most recent exercises and custom exercises.
 - Set entry uses 2.5 kg and one-repetition steppers, prefills the last set for repetition, and supports editing and deletion with undo.
@@ -39,4 +42,4 @@ Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes
 
 Run `cargo test --manifest-path src-tauri/Cargo.toml --workspace`, `cargo check --manifest-path src-tauri/Cargo.toml --workspace`, `npm run typecheck`, `npm run build`, and `node --test scripts/orientation.test.mjs` at repository root.
 
-`scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data is included in the production interface.
+`scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It also checks medallion icons, functional copy and real Web Audio calls through a browser-side spy, including silent active-tab clicks and audio failure recovery. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data or test-only hooks are included in the production interface.

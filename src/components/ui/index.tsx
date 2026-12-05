@@ -6,6 +6,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
+import { type LucideIcon } from "lucide-react";
 
 export function Button({
   className = "",
@@ -81,50 +82,21 @@ export function Segment<T extends string | number>({
     </div>
   );
 }
-export function BookIcon() {
-  return (
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="book-blue" x2="1" y2="1">
-          <stop stopColor="#528bc2" />
-          <stop offset="1" stopColor="#123a64" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M14 13 43 7l9 8v37l-30 6-10-9Z"
-        fill="#19242b"
-        stroke="#e5b65b"
-        strokeWidth="2"
-      />
-      <path
-        d="m19 16 26-5 5 5v33l-27 6-5-5Z"
-        fill="url(#book-blue)"
-        stroke="#d1a153"
-        strokeWidth="2"
-      />
-      <path d="m14 13 6 6v35M24 49l22-4" stroke="#f4dc9b" strokeWidth="2" />
-      <path
-        d="m22 19 6-1-1 6-5 1Zm18-3 6-1v6l-5 1ZM24 43l5-1v6l-5 1Zm17-4 6-1v6l-6 1Z"
-        fill="#e0b65b"
-      />
-      <path d="m33 25 6 5-4 9-6-5Z" fill="#b9dded" stroke="#e9c470" />
-    </svg>
-  );
-}
 export function Header({
   title,
+  icon: Icon,
   close,
 }: {
   title: string;
+  icon: LucideIcon;
   close?: () => void;
 }) {
   return (
     <header className="book-header">
-      <div className="medallion">
-        <BookIcon />
+      <div className="medallion" aria-hidden="true">
+        <Icon size={36} strokeWidth={1.8} />
       </div>
       <div className="title-bar">
-        <span className="brand">GYMOIRE · TRAININGSBUCH</span>
         <h1>{title}</h1>
       </div>
       {close && (
@@ -214,10 +186,12 @@ export function ScrollArea({ children }: { children: ReactNode }) {
 }
 export function Dialog({
   title,
+  icon,
   close,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
   close: () => void;
   children: ReactNode;
 }) {
@@ -262,7 +236,7 @@ export function Dialog({
         tabIndex={-1}
         ref={ref}
       >
-        <Header title={title} close={close} />
+        <Header title={title} icon={icon} close={close} />
         <div className="dialog-page parchment">
           <ScrollArea>{children}</ScrollArea>
         </div>

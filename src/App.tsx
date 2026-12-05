@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Dumbbell,
+  ListPlus,
+  Pencil,
   Plus,
   Scale,
   Search,
@@ -49,6 +51,7 @@ import {
   shortDay,
   volumeText,
 } from "./format";
+import { playPageTurn } from "./sound/pageTurn";
 
 type Tab = "Heute" | "Kalender" | "Statistik" | "Gewicht";
 type Modal =
@@ -176,12 +179,13 @@ export default function App() {
         <div className="medallion">
           <Dumbbell />
         </div>
-        <h1>Ein Buch liest sich hochkant.</h1>
+        <h1>Hochformat erforderlich</h1>
         <p>Bitte drehe dein Gerät ins Hochformat.</p>
       </div>
       <main className="book-frame app" aria-busy={busy}>
         <Header
           title={detail?.name ?? tab}
+          icon={detail ? Dumbbell : tabs.find(({ name }) => name === tab)!.icon}
           close={detail ? () => setDetail(null) : undefined}
         />
         <div className="page parchment">
@@ -192,14 +196,9 @@ export default function App() {
               <ExerciseDetail exercise={detail} revision={revision} />
             ) : tab === "Heute" ? (
               <>
-                <div className="eyebrow">{longDay(today)}</div>
-                <h2 className="page-heading">Dein heutiges Kapitel</h2>
-                <p className="intro">Jeder Satz schreibt Geschichte.</p>
+                <p className="muted">{longDay(today)}</p>
                 <TodaySummary revision={revision} today={today} />
                 {dayLog(today)}
-                <div className="page-footnote">
-                  In deinem Buch. Auf deinem Gerät.
-                </div>
               </>
             ) : tab === "Kalender" ? (
               <Calendar
@@ -236,6 +235,7 @@ export default function App() {
               key={name}
               aria-current={tab === name && !detail ? "page" : undefined}
               onClick={() => {
+                if (name !== tab) void playPageTurn();
                 setTab(name);
                 setDetail(null);
               }}
@@ -248,6 +248,17 @@ export default function App() {
       </main>
       {modal && data && (
         <Dialog
+          icon={
+            modal.type === "picker"
+              ? Search
+              : modal.type === "custom"
+                ? ListPlus
+                : modal.type === "weight"
+                  ? Scale
+                  : modal.existing
+                    ? Pencil
+                    : Dumbbell
+          }
           title={
             modal.type === "picker"
               ? "Übung wählen"
@@ -377,7 +388,7 @@ function TodaySummary({
   return (
     <Card>
       <div className="section-label">
-        <span>DEIN WOCHENZIEL</span>
+        <span>WOCHENZIEL</span>
         <span>{done} / 3</span>
       </div>
       <div className="goal-seals" aria-label={`${done} von 3 Trainingstagen`}>
@@ -389,8 +400,8 @@ function TodaySummary({
         <div>
           <strong>
             {done >= 3
-              ? "Wochenziel erreicht!"
-              : `Noch ${3 - done} Training${3 - done === 1 ? "" : "s"} bis zum Ziel`}
+              ? "Wochenziel erreicht"
+              : `Noch ${3 - done} Trainingstag${3 - done === 1 ? "" : "e"} bis zum Wochenziel`}
           </strong>
           <small>Diese Woche · drei Trainingstage</small>
         </div>
@@ -405,14 +416,16 @@ function TodaySummary({
           <strong>{volumeText(volume)}</strong> Volumen
         </span>
       </div>
-      <p className="small muted">
-        {records.length
-          ? `✦ ${records.length} neue Bestleistung${records.length === 1 ? "" : "en"} heute.`
-          : sets.length
-            ? "Gut gemacht. Dein Training ist im Buch verewigt."
-            : "Noch ein Ruhetag? Dein nächstes Training wartet auf dich."}
-        {streak > 1 ? ` ${streak} Trainingstage in Folge.` : ""}
-      </p>
+      {(records.length > 0 || streak > 1) && (
+        <p className="small muted">
+          {records.length > 0
+            ? `${records.length} neue Bestleistung${records.length === 1 ? "" : "en"} heute.`
+            : ""}
+          {streak > 1
+            ? ` ${streak} Trainingstage in Folge${streak >= 4 ? " – Ruhetag empfohlen" : ""}.`
+            : ""}
+        </p>
+      )}
     </Card>
   );
 }
@@ -456,13 +469,10 @@ function DayLog({
           <div className="empty-emblem">
             <Dumbbell size={33} strokeWidth={1.2} />
           </div>
-          <h3>Eine unbeschriebene Seite</h3>
           <p>
             {day === localDay()
-              ? "Heute noch nichts eingetragen."
-              : "An diesem Tag wurde nicht trainiert."}
-            <br />
-            Trag deinen ersten Satz ein.
+              ? "Heute noch keine Sätze."
+              : "Keine Sätze an diesem Tag."}
           </p>
         </div>
       )}
@@ -701,13 +711,13 @@ function SetForm({
         <h2>{exercise.name}</h2>
       </div>
       <p className="muted">{longDay(day)}</p>
-      <p className="last-set">
-        {existing
-          ? "Passe deinen Eintrag an."
-          : last
+      {!existing && (
+        <p className="last-set">
+          {last
             ? `Zuletzt: ${setText(last)} (${shortDay(last.at)})`
             : "Erster Satz dieser Übung"}
-      </p>
+        </p>
+      )}
       <Stepper label="Gewicht · kg" value={kg} step={2.5} onChange={setKg} />
       <p className="small muted">0 kg = Eigengewicht</p>
       <Stepper
@@ -773,7 +783,6 @@ function Calendar({
   );
   return (
     <>
-      <div className="eyebrow">DEINE TRAININGSCHRONIK</div>
       <div className="month-heading">
         <Button
           className="secondary"
@@ -865,17 +874,11 @@ function Statistics({
     return (
       <div className="empty-state">
         <Trophy size={45} />
-        <h2>Deine Geschichte beginnt hier</h2>
-        <p>
-          Noch keine Daten. Trag dein erstes Training ein, dann wird es hier
-          ausgewertet.
-        </p>
+        <p>Noch keine Trainingsdaten.</p>
       </div>
     );
   return (
     <>
-      <div className="eyebrow">FORTSCHRITT WIRD SICHTBAR</div>
-      <h2 className="page-heading">Deine Bestleistungen</h2>
       <Segment
         value={weeks}
         values={[
@@ -1038,9 +1041,7 @@ function ExerciseDetail({
   });
   return (
     <>
-      <div className="eyebrow">
-        {groups[exercise.muscleGroup]} · ÜBUNGSCHRONIK
-      </div>
+      <p className="muted">{groups[exercise.muscleGroup]}</p>
       <Card
         title={bodyweight ? "Maximale Wiederholungen" : "Geschätztes 1RM"}
         subtitle="Bester Satz pro Training"
@@ -1119,7 +1120,6 @@ function Weight({
     change = latest ? latest.kg - weights[0].kg : 0;
   return (
     <>
-      <div className="eyebrow">IM GLEICHGEWICHT BLEIBEN</div>
       <h2 className="page-heading">Körpergewicht</h2>
       <Card>
         <div className="section-label">LETZTER EINTRAG</div>

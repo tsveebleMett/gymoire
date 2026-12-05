@@ -126,6 +126,8 @@ small,
   padding: 2px 3px 7px;
 }
 .medallion {
+  display: grid;
+  place-items: center;
   width: 68px;
   height: 68px;
   flex-shrink: 0;
@@ -143,9 +145,10 @@ small,
     0 2px 5px #000;
 }
 .medallion svg {
-  width: 100%;
-  height: 100%;
-  padding: 5px;
+  width: 36px;
+  height: 36px;
+  color: #e8c070;
+  filter: drop-shadow(0 2px 2px #000b);
 }
 .title-bar {
   flex: 1;
@@ -156,14 +159,6 @@ small,
     inset 0 1px #9a8b5a55,
     0 2px 3px #000;
   min-width: 0;
-}
-.brand {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  color: #a4946f;
-  white-space: nowrap;
-  display: block;
-  margin-bottom: 3px;
 }
 .title-bar h1 {
   font-size: 25px;
@@ -363,22 +358,10 @@ small,
     0 1px 2px #7f572b44;
   border-color: #967340;
 }
-.eyebrow {
-  font-size: 12px;
-  letter-spacing: 1.4px;
-  color: #7a5735;
-  margin-bottom: 9px;
-}
 .page-heading {
   font-size: 30px;
   font-weight: 650;
   letter-spacing: -0.3px;
-}
-.intro {
-  font-size: 17px;
-  font-style: italic;
-  color: #755338;
-  margin: 5px 0 22px;
 }
 .card {
   border: 1px solid #99744088;
@@ -508,14 +491,6 @@ small,
   background: radial-gradient(circle, #8c60241a, transparent);
   transform: rotate(-12deg);
 }
-.page-footnote {
-  text-align: center;
-  font-style: italic;
-  font-size: 13px;
-  letter-spacing: 0.3px;
-  color: #906b42;
-  margin-top: 32px;
-}
 .exercise-heading {
   display: flex;
   align-items: center;
@@ -606,10 +581,6 @@ small,
 }
 .dialog .title-bar h1 {
   font-size: 23px;
-}
-.dialog .brand {
-  font-size: 8px;
-  letter-spacing: 1px;
 }
 .dialog-page {
   display: flex;
@@ -1089,9 +1060,6 @@ small,
     color: #ead19a;
     text-align: center;
     padding: 20px;
-  }
-  .portrait-warning .medallion {
-    padding: 12px;
   }
 }
 @media (min-width: 500px) {
