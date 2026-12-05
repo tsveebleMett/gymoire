@@ -13,9 +13,10 @@ function crackleBuffer(audio: AudioContext): AudioBuffer {
     t < 0.06 ? 0.25 : t < 0.24 ? 1 : t < 0.3 ? 0.45 : 0.12;
   let t = 0;
   while (t < DURATION - 0.01) {
-    t += (0.0015 + Math.random() * 0.009) / density(t);
+    // Sparser and slightly longer grains than a tape-peel crackle (sounded sticky).
+    t += (0.006 + Math.random() * 0.02) / density(t);
     const start = Math.floor(t * rate);
-    const length = Math.floor(rate * (0.0006 + Math.random() * 0.0035));
+    const length = Math.floor(rate * (0.0015 + Math.random() * 0.005));
     const amp = (0.25 + Math.random() ** 2 * 0.75) * (Math.random() < 0.12 ? 1.6 : 1);
     const decay = 3 + Math.random() * 5;
     for (let i = 0; i < length && start + i < out.length; i++) {
@@ -49,29 +50,29 @@ export async function playPageTurn(): Promise<void> {
     crackle.buffer = crackleBuffer(audio);
     const highpass = audio.createBiquadFilter();
     highpass.type = "highpass";
-    highpass.frequency.value = 1400;
+    highpass.frequency.value = 1000;
     const presence = audio.createBiquadFilter();
     presence.type = "peaking";
-    presence.frequency.value = 3200;
-    presence.Q.value = 0.9;
-    presence.gain.value = 6;
+    presence.frequency.value = 2800;
+    presence.Q.value = 0.8;
+    presence.gain.value = 3;
     const crackleGain = audio.createGain();
-    crackleGain.gain.value = 0.22;
+    crackleGain.gain.value = 0.16;
     crackle.connect(highpass).connect(presence).connect(crackleGain).connect(master);
     crackle.start(now);
 
-    // Faint dry rustle under the crackle (kept low so it does not hiss).
+    // Dry rustle under the crackle; balances the grains without becoming a hiss.
     const rustle = audio.createBufferSource();
     rustle.buffer = noiseBuffer(audio, 0.3);
     const band = audio.createBiquadFilter();
     band.type = "bandpass";
-    band.Q.value = 1.4;
+    band.Q.value = 1.1;
     band.frequency.setValueAtTime(900, now + 0.03);
     band.frequency.exponentialRampToValueAtTime(2400, now + 0.18);
     band.frequency.exponentialRampToValueAtTime(1100, now + 0.3);
     const rustleGain = audio.createGain();
     rustleGain.gain.setValueAtTime(0, now + 0.03);
-    rustleGain.gain.linearRampToValueAtTime(0.022, now + 0.12);
+    rustleGain.gain.linearRampToValueAtTime(0.05, now + 0.12);
     rustleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
     rustle.connect(band).connect(rustleGain).connect(master);
     rustle.start(now + 0.03);
