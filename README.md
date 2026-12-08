@@ -1,40 +1,62 @@
 # Gymoire
 
-Gymoire is a gym tracker: log today's sets and reps, see your training days in a calendar and track your body weight. Statistics show how the training develops. A bear built like a gym strongman keeps your training memoirs, comments on the week and stacks a log for every training day.
-
-Status: prototype. The name joins gym and the French mémoire, with a nod to grimoire, and the design looks like handwritten entries in a leather-bound book. The UI is German; the code and documentation are English. Data stays on the device. Light and dark mode follow the system setting.
+Gymoire is an offline, portrait-first training and body-weight journal built with Tauri 2, React, TypeScript and Rust. Its German interface resembles an old quest book, using original procedural artwork and a locally bundled OFL font.
 
 ## Features
 
-- Log sets (weight and reps) for today. Exercises come from a searchable catalog of 36 common gym exercises, filterable by muscle group; your own exercises can be added with a muscle group.
-- A new set starts with the weight and reps of the exercise's last set, so a repeated set is one tap. Tap a set to edit or delete it.
-- Calendar: training days are highlighted with one dot per trained muscle group. Tap a past day to see, edit or complete its workout; future days are locked.
-- Statistics for the last 4 or 12 weeks: trainings, sets and volume against the period before, training days per week against the goal, sets per muscle group, and the best result per exercise (estimated one-rep max) with a progress chart per exercise. New records get a trophy.
-- Body weight: one value per day, the change since the first entry, a line chart and a history list (swipe to delete, with undo).
-- Mascot (internally Bench Mark, never named in the app): a brown bear built like a gym strongman, drawn as an ink sketch, with lifting belt, gym shorts and wrist wraps, built from interchangeable parts (poses, faces, effects, gear colors); see `docs/mascot/bench_mark_sheet.png`. Weekly goal of 3 training days, shown as a small woodpile; the bear carries a log after a workout, presses it overhead for a new record and suggests a rest day after 4 days in a row instead of pushing for streaks.
-- Design: ink on parchment in light mode, light ink on a dark leather book in dark mode, handwritten headlines and entries; screenshots in `docs/screens/`, brand mark and lockups in `docs/brand/`.
+- **Today:** weekly goal (three training days), sets, volume, personal records and a shared daily training log.
+- **Calendar:** muscle-group markers and editable past workouts.
+- **Exercises:** search, muscle filters, recent exercises and custom exercises.
+- **Sets:** weight/repetition steppers, repeat from last values, edit, delete and undo; 0 kg denotes bodyweight.
+- **Statistics:** 4/12-week period comparison, weekly training bars, muscle-group totals, records and exercise details with timeline and every session.
+- **Weight:** dated input, history, chart, edit and delete with undo.
 
-## Requirements
+The mobile layout targets 360–430 px portrait widths with safe-area support.
+Landscape shows a rotation instruction. No mascot, remote fonts, image generation
+or proprietary game assets are used. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-- Flutter stable (developed with Flutter 3.50.0 / Dart 3.14.0).
-- Android SDK with `adb` for a device install.
+## Development
 
-## Run
+Install Node.js, Rust, the `wasm32-unknown-unknown` target and `wasm-pack`, then run:
 
-```bash
-flutter run
+```sh
+npm install --offline --no-audit --no-fund
+npm run dev
 ```
 
-Install a debug build on a connected Android device:
-
-```bash
-flutter build apk --debug
-adb install -r build/app/outputs/flutter-apk/app-debug.apk
-```
+The browser uses the Rust WASM core and localStorage. Run `npm run tauri:dev` for the native shell. The Tauri Android and iOS commands are exposed as `npm run tauri:android:*` and `npm run tauri:ios:*`.
 
 ## Checks
 
-```bash
-flutter analyze
-flutter test
+```sh
+cargo test --manifest-path src-tauri/Cargo.toml --workspace
+cargo check --manifest-path src-tauri/Cargo.toml --workspace
+npm run typecheck
+npm run build
+node --test scripts/orientation.test.mjs
 ```
+
+Native storage is `gymoire.json`, compatible with version 1 of the Flutter format. Data is local and is not synchronized.
+
+### Browser smoke test and screenshots
+
+With `npm run dev` running, use an existing Playwright Core installation and
+Chromium/Edge. The test starts an isolated browser context and populates only
+that context's localStorage through the production WASM API.
+
+```powershell
+$env:PLAYWRIGHT_MODULE = '<path-to-playwright-core>'
+$env:BROWSER_PATH = '<path-to-chromium-or-msedge.exe>'
+$env:SCREENSHOT_DIR = '<output-directory>'
+node scripts/ui-smoke.mjs
+```
+
+`APP_URL` defaults to `http://localhost:1420`. The test covers CRUD and undo,
+repeat defaults, custom exercises, records, past-day entry, statistics, weight,
+reload persistence, 360/390/430 px overflow, the custom scrollbar and the
+landscape guard. Screenshots default to `ui-screens/`.
+
+Android orientation is patched in the generated Tauri manifest before dev/build;
+iOS orientation is declared in `src-tauri/Info.ios.plist`. Real-device native
+orientation and the inherited Flutter data-directory migration remain device
+validation tasks.

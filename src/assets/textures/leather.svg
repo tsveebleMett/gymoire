@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000" viewBox="0 0 600 1000" preserveAspectRatio="none">
+  <!-- Original procedural worn leather for the book cover around the page. -->
+  <defs>
+    <filter id="pores" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".18" numOctaves="3" seed="12"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .05  0 0 0 0 .02  0 0 0 0 .01  0 0 0 1.5 -.55"/>
+    </filter>
+    <filter id="scuff" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="4" seed="27"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 .62  0 0 0 0 .38  0 0 0 0 .24  0 0 0 2 -1.05"/>
+    </filter>
+  </defs>
+  <rect width="600" height="1000" fill="#4a1a10"/>
+  <rect width="600" height="1000" filter="url(#scuff)" opacity=".8"/>
+  <rect width="600" height="1000" filter="url(#pores)" opacity=".9"/>
+</svg>

@@ -1,0 +1,41 @@
+import { call } from './runtime';
+
+export type MuscleGroup = 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core';
+export interface Exercise { id: string; name: string; muscleGroup: MuscleGroup }
+export interface LoggedSet { id: string; exerciseId: string; weightKg: number; reps: number; at: string }
+export interface BodyWeight { day: string; kg: number }
+export interface Snapshot { version: number; customExercises: Exercise[]; sets: LoggedSet[]; bodyWeights: BodyWeight[] }
+export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number; topWeight: number; maxReps: number; volume: number; bodyweight: boolean; progressValue: number; bestSet: LoggedSet }
+export interface RecordEntry { exerciseId: string; best: Session; first: Session; sessionCount: number; improvement: number }
+export interface Totals { trainingDays: number; sets: number; volume: number }
+export interface Week extends Totals { start: string }
+
+export const api = {
+  snapshot: () => call<Snapshot>('snapshot'),
+  exercises: () => call<Exercise[]>('exercises'),
+  exerciseById: (id: string) => call<Exercise | null>('exercise_by_id', { id }),
+  searchExercises: (query: string, group?: MuscleGroup) => call<Exercise[]>('search_exercises', { query, group }),
+  setsOn: (day: string) => call<LoggedSet[]>('sets_on', { day }),
+  dayBlocks: (day: string) => call<[string, LoggedSet[]][]>('day_blocks', { day }),
+  trainedDays: () => call<string[]>('trained_days'),
+  streak: (day?: string) => call<number>('streak', { day }),
+  weekStart: (day: string) => call<string>('week_start', { day }),
+  lastSetFor: (exerciseId: string) => call<LoggedSet | null>('last_set_for', { exerciseId }),
+  recentExercises: () => call<Exercise[]>('recent_exercises'),
+  addSet: (exerciseId: string, weightKg: number, reps: number, day?: string) => call<LoggedSet>('add_set', { exerciseId, weightKg, reps, day }),
+  updateSet: (set: LoggedSet) => call<void>('update_set', { set }),
+  deleteSet: (id: string) => call<void>('delete_set', { id }),
+  restoreSet: (set: LoggedSet) => call<void>('restore_set', { set }),
+  addExercise: (name: string, muscleGroup: MuscleGroup) => call<Exercise>('add_exercise', { name, muscleGroup }),
+  bodyWeights: () => call<BodyWeight[]>('body_weights'),
+  bodyWeightOn: (day: string) => call<BodyWeight | null>('body_weight_on', { day }),
+  setWeight: (day: string, kg: number) => call<void>('set_weight', { day, kg }),
+  deleteWeight: (day: string) => call<void>('delete_weight', { day }),
+  restoreWeight: (weight: BodyWeight) => call<void>('restore_weight', { weight }),
+  exerciseSessions: (exerciseId: string) => call<Session[]>('exercise_sessions', { exerciseId }),
+  exerciseRecords: () => call<RecordEntry[]>('exercise_records'),
+  recordsOn: (day: string) => call<string[]>('records_on', { day }),
+  weeklySummaries: (weeks: number, day?: string) => call<Week[]>('weekly_summaries', { weeks, day }),
+  comparePeriods: (weeks: number, day?: string) => call<{ current: Totals; previous: Totals }>('compare_periods', { weeks, day }),
+  setsPerMuscleGroup: (weeks: number, day?: string) => call<Record<MuscleGroup, number>>('sets_per_muscle_group', { weeks, day }),
+};
