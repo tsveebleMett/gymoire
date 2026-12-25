@@ -12,8 +12,9 @@ Gymoire is an offline, portrait-first training and body-weight journal built wit
 - **Weight:** dated input, history, chart, edit and delete with undo.
 
 The mobile layout targets 360–430 px portrait widths with safe-area support.
-Landscape shows a rotation instruction. No mascot, remote fonts, image generation
-or proprietary game assets are used. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Landscape shows a rotation instruction. The mascot Jimmy, a horned kettlebell,
+comments the training day and appears on the splash screen and Android launcher.
+No remote fonts, image generation or proprietary game assets are used. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Development
 
@@ -33,7 +34,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --workspace
 cargo check --manifest-path src-tauri/Cargo.toml --workspace
 npm run typecheck
 npm run build
-node --test scripts/orientation.test.mjs
+npm test
 ```
 
 Native storage is `gymoire.json`, compatible with version 1 of the Flutter format. Data is local and is not synchronized.
@@ -55,6 +56,10 @@ node scripts/ui-smoke.mjs
 repeat defaults, custom exercises, records, past-day entry, statistics, weight,
 reload persistence, 360/390/430 px overflow, the custom scrollbar and the
 landscape guard. Screenshots default to `ui-screens/`.
+
+Android launcher icon and splash theme are versioned in `src-tauri/icons/android`
+and copied into the generated project before dev/build (`npm run android:icons`
+runs it by hand).
 
 Android orientation is patched in the generated Tauri manifest before dev/build;
 iOS orientation is declared in `src-tauri/Info.ios.plist`. Real-device native

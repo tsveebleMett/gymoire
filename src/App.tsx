@@ -53,6 +53,8 @@ import {
   shortDay,
   volumeText,
 } from "./format";
+import { Jimmy } from "./jimmy";
+import { jimmyFor } from "./jimmyMood";
 import { playPageTurn } from "./sound/pageTurn";
 import { exerciseIconUrl } from "./assets/exercises";
 
@@ -458,6 +460,14 @@ function TodaySummary({
     volume = sets.reduce((sum, set) => sum + set.weightKg * set.reps, 0);
   return (
     <Card>
+      <Jimmy
+        {...jimmyFor({
+          sets: sets.length,
+          records: records.length,
+          streak,
+          trainingDays: done,
+        })}
+      />
       <div className="section-label">
         <span>WOCHENZIEL</span>
         <span>{done} / 3</span>

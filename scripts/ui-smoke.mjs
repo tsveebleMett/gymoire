@@ -64,6 +64,7 @@ const check = (name, condition) => {
 };
 const click = (name) => page.getByRole("button", { name, exact: true }).click();
 const screenshot = async (name) => {
+  await page.locator("#splash").waitFor({ state: "detached" });
   await page.locator(".skeleton").waitFor({ state: "hidden" });
   if (
     !name.includes("toast") &&
@@ -96,13 +97,19 @@ const screenshot = async (name) => {
   }
   await page.screenshot({ path: resolve(output, `${name}.png`) });
 };
+const jimmy = (mood) =>
+  page.locator(`.jimmy[data-mood="${mood}"]`).waitFor();
 const snapshot = () =>
   page.evaluate(async () =>
     (await import("/src/engine/api.ts")).api.snapshot(),
   );
 try {
   await page.goto(process.env.APP_URL || "http://localhost:1420");
+  await page.locator("#splash .face").waitFor();
+  await page.locator("#splash").waitFor({ state: "detached" });
+  check("Splash screen leaves on its own", true);
   await page.getByText("Heute noch keine Sätze.", { exact: true }).waitFor();
+  await jimmy("ready");
   check("AudioContext is lazy", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
   await click("Heute");
   check("Active tab is silent", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
@@ -183,6 +190,7 @@ try {
   await click("✓ Satz eintragen");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   check("Set saved through browser WASM", (await snapshot()).sets.length === 1);
+  await jimmy("proud");
   await click("Satz wiederholen");
   check(
     "Repeat starts with last weight",

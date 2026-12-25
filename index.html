@@ -8,8 +8,60 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>Gymoire</title>
+    <style>
+      /* Inline so the first frame matches the native Android splash screen:
+         same red, same face, same size (288dp canvas, centred). */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: #a63d2b;
+        transition: opacity 0.22s ease-out;
+      }
+      #splash.leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+      }
+      #splash .face {
+        width: 158.5px;
+        height: 169px;
+        transform: translate(calc(-50% + 14.3px), calc(-50% - 4.2px));
+        animation: splash-face 0.2s 0.65s ease-in both;
+      }
+      #splash .name {
+        width: min(62vw, 260px);
+        transform: translate(-50%, -50%);
+        animation: splash-name 0.32s 0.8s cubic-bezier(0.2, 1.5, 0.5, 1) both;
+      }
+      @keyframes splash-face {
+        to {
+          opacity: 0;
+          scale: 0.8;
+        }
+      }
+      @keyframes splash-name {
+        from {
+          opacity: 0;
+          scale: 0.8;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .name {
+          margin-top: 140px;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash">
+      <img class="face" src="/src/assets/jimmy/ready.svg" alt="" />
+      <img class="name" src="/src/assets/jimmy/wordmark.svg" alt="Gymoire" />
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
