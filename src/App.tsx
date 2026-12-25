@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { onBackButtonPress } from "@tauri-apps/api/app";
+import { isTauri, type PluginListener } from "@tauri-apps/api/core";
 import {
   CalendarDays,
   ChevronLeft,
@@ -52,6 +54,7 @@ import {
   volumeText,
 } from "./format";
 import { playPageTurn } from "./sound/pageTurn";
+import { exerciseIconUrl } from "./assets/exercises";
 
 type Tab = "Heute" | "Kalender" | "Statistik" | "Gewicht";
 type Modal =
@@ -94,7 +97,27 @@ function ResourceError({ error }: { error?: string }) {
     <Skeleton />
   );
 }
-function GroupBadge({ group }: { group: MuscleGroup }) {
+function GroupBadge({
+  group,
+  exerciseId,
+}: {
+  group: MuscleGroup;
+  exerciseId?: string;
+}) {
+  const icon = exerciseId ? exerciseIconUrl(exerciseId) : undefined;
+  if (icon) {
+    return (
+      <img
+        className="exercise-icon"
+        src={icon}
+        alt=""
+        width={44}
+        height={44}
+        loading="lazy"
+        decoding="async"
+      />
+    );
+  }
   return (
     <span className={`muscle-seal ${group}`} aria-label={groups[group]}>
       {groups[group].slice(0, 2)}
@@ -155,6 +178,50 @@ export default function App() {
     }
   };
   const close = useCallback(() => setModal(null), []);
+  const canConsumeBack = modal !== null || detail !== null || tab !== "Heute";
+  const backActionRef = useRef<() => void>(() => {});
+  backActionRef.current = () => {
+    if (modal) {
+      if (modal.type === "custom") {
+        setModal({ type: "picker", day: modal.day });
+      } else {
+        setModal(null);
+      }
+      return;
+    }
+    if (detail) {
+      setDetail(null);
+      return;
+    }
+    if (tab !== "Heute") {
+      void playPageTurn();
+      setTab("Heute");
+    }
+  };
+  useEffect(() => {
+    if (!canConsumeBack || !isTauri()) return;
+    let cancelled = false;
+    let listener: PluginListener | null = null;
+    void onBackButtonPress(() => {
+      backActionRef.current();
+    })
+      .then((handle) => {
+        if (cancelled) {
+          void handle.unregister();
+        } else {
+          listener = handle;
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (listener) {
+        const handle = listener;
+        listener = null;
+        void handle.unregister().catch(() => {});
+      }
+    };
+  }, [canConsumeBack]);
   const data = state.data;
   const dayLog = (day: string) =>
     data && (
@@ -189,8 +256,9 @@ export default function App() {
           close={detail ? () => setDetail(null) : undefined}
         />
         <div className="book-cover">
-          <div className="page parchment">
-            <ScrollArea key={detail?.id ?? tab}>
+          <div className="page-wrap">
+            <div className="page parchment">
+              <ScrollArea key={detail?.id ?? tab}>
               {!data ? (
                 <ResourceError error={state.error} />
               ) : detail ? (
@@ -228,7 +296,8 @@ export default function App() {
                   }}
                 />
               )}
-            </ScrollArea>
+              </ScrollArea>
+            </div>
           </div>
         </div>
         <nav className="bottom-bar" aria-label="Hauptnavigation">
@@ -487,7 +556,7 @@ function DayLog({
         return (
           <Card key={id}>
             <div className="exercise-heading">
-              <GroupBadge group={exercise.muscleGroup} />
+              <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
               <button
                 className="text-button exercise-name"
                 onClick={() => onDetail(exercise)}
@@ -557,7 +626,7 @@ function ExercisePicker({
       key={prefix + exercise.id}
       onClick={() => onSelect(exercise)}
     >
-      <GroupBadge group={exercise.muscleGroup} />
+      <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
       <span>
         <strong>{exercise.name}</strong>
         <small>
@@ -709,7 +778,7 @@ function SetForm({
       }}
     >
       <div className="exercise-heading">
-        <GroupBadge group={exercise.muscleGroup} />
+        <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
         <h2>{exercise.name}</h2>
       </div>
       <p className="muted">{longDay(day)}</p>
@@ -991,7 +1060,7 @@ function StatisticsContent({
             key={exercise.id}
             onClick={() => onDetail(exercise)}
           >
-            <GroupBadge group={exercise.muscleGroup} />
+            <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
             <span>
               <strong>{exercise.name}</strong>
               <small>
