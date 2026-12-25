@@ -5,7 +5,7 @@ export interface Exercise { id: string; name: string; muscleGroup: MuscleGroup }
 export interface LoggedSet { id: string; exerciseId: string; weightKg: number; reps: number; at: string }
 export interface BodyWeight { day: string; kg: number }
 export interface Snapshot { version: number; customExercises: Exercise[]; sets: LoggedSet[]; bodyWeights: BodyWeight[] }
-export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number; topWeight: number; maxReps: number; volume: number; bodyweight: boolean; progressValue: number; bestSet: LoggedSet }
+export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number; topWeight: number; maxReps: number; volume: number; bodyweight: boolean; progressValue: number; record: boolean; bestSet: LoggedSet }
 export interface RecordEntry { exerciseId: string; best: Session; first: Session; sessionCount: number; improvement: number }
 export interface Totals { trainingDays: number; sets: number; volume: number }
 export interface Week extends Totals { start: string }

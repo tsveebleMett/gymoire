@@ -117,6 +117,7 @@ pub struct ExerciseSession {
     pub volume: f64,
     pub bodyweight: bool,
     pub progress_value: f64,
+    pub record: bool,
     pub best_set: LoggedSet,
 }
 
@@ -125,7 +126,8 @@ pub fn exercise_sessions(sets: &[LoggedSet], exercise_id: &str) -> Vec<ExerciseS
     for set in sets.iter().filter(|s| s.exercise_id == exercise_id) {
         days.entry(set.at.date()).or_default().push(set.clone());
     }
-    days.into_iter()
+    let mut sessions: Vec<_> = days
+        .into_iter()
         .map(|(day, mut sets)| {
             sets.sort_by_key(|s| s.at);
             let top_weight = sets.iter().map(|s| s.weight_kg).fold(0.0_f64, f64::max);
@@ -163,10 +165,35 @@ pub fn exercise_sessions(sets: &[LoggedSet], exercise_id: &str) -> Vec<ExerciseS
                 max_reps,
                 volume,
                 bodyweight,
+                record: false,
                 best_set,
             }
         })
-        .collect()
+        .collect();
+    mark_records(&mut sessions);
+    sessions
+}
+
+/// Progress is kilograms for weighted and repetitions for bodyweight sessions, so
+/// only sessions of the same kind compete. The first weighted session after
+/// bodyweight training is a record; the first session overall is not.
+fn mark_records(sessions: &mut [ExerciseSession]) {
+    let mut best_weighted: Option<f64> = None;
+    let mut best_bodyweight: Option<f64> = None;
+    for session in sessions {
+        let value = session.progress_value;
+        let best = if session.bodyweight {
+            session.record = best_bodyweight.is_some_and(|best| value > best);
+            &mut best_bodyweight
+        } else {
+            session.record = match best_weighted {
+                Some(best) => value > best,
+                None => best_bodyweight.is_some(),
+            };
+            &mut best_weighted
+        };
+        *best = Some(best.map_or(value, |best| best.max(value)));
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -184,9 +211,12 @@ pub fn exercise_records(sets: &[LoggedSet]) -> Vec<ExerciseRecord> {
     let mut result = Vec::new();
     for id in ids {
         let sessions = exercise_sessions(sets, id);
-        let first = sessions[0].clone();
+        // Exercises with any weighted session are measured in kilograms.
+        let bodyweight = sessions.iter().all(|s| s.bodyweight);
+        let mut comparable = sessions.iter().filter(|s| s.bodyweight == bodyweight);
+        let first = comparable.next().unwrap().clone();
         let mut best = first.clone();
-        for session in &sessions[1..] {
+        for session in comparable {
             if session.progress_value > best.progress_value {
                 best = session.clone();
             }
@@ -217,13 +247,9 @@ pub fn records_on(sets: &[LoggedSet], day: NaiveDate) -> Vec<String> {
     let mut result: Vec<_> = ids
         .into_iter()
         .filter(|id| {
-            let sessions = exercise_sessions(sets, id);
-            let current = sessions.iter().find(|s| s.day == day).unwrap();
-            let before: Vec<_> = sessions.iter().filter(|s| s.day < day).collect();
-            !before.is_empty()
-                && before
-                    .iter()
-                    .all(|s| current.progress_value > s.progress_value)
+            exercise_sessions(sets, id)
+                .iter()
+                .any(|s| s.day == day && s.record)
         })
         .map(str::to_owned)
         .collect();

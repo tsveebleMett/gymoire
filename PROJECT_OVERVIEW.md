@@ -23,7 +23,7 @@ The Android storage path attempts to preserve Flutter's `app_flutter` documents 
 
 ## Domain
 
-Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes after the last set. Training weeks start Monday. Streaks end today or yesterday. Epley 1RM is capped at 12 repetitions; bodyweight sessions use maximum repetitions. Weekly goal is three training days.
+Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes after the last set, but never beyond that day. Training weeks start Monday. Streaks end today or yesterday. Epley 1RM is capped at 12 repetitions; bodyweight sessions use maximum repetitions. Records only compare sessions of the same kind; the first weighted session after bodyweight training also counts as a record. Exercises with any weighted session are measured in kilograms. Weekly goal is three training days.
 
 ## Interface
 

@@ -121,7 +121,11 @@ impl<S: SaveStore, C: Fn() -> NaiveDateTime> Repository<S, C> {
             Some(day) if day != now.date() => self
                 .sets_on(day)
                 .last()
-                .map(|s| s.at + Duration::minutes(3))
+                .map(|s| {
+                    // Never spill into the next day or sort before the last set.
+                    let day_end = day.and_hms_opt(23, 59, 59).unwrap();
+                    (s.at + Duration::minutes(3)).min(day_end).max(s.at)
+                })
                 .unwrap_or_else(|| day.and_hms_opt(18, 0, 0).unwrap()),
             _ => now,
         };

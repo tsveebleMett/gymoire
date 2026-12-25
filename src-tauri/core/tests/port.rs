@@ -255,3 +255,53 @@ fn shared_api_writes_and_reads_and_checks_version() {
     assert!(api::execute(&mut repo, "add_set", serde_json::json!({}), now.date()).is_err());
     assert!(Repository::open(Memory(Some(r#"{"version":2}"#.into())), || now).is_err());
 }
+
+#[test]
+fn records_never_compare_repetitions_with_kilograms() {
+    let sets = [
+        set("a", "pull_up", "2026-12-01", 0, 10.0, 5),
+        set("b", "pull_up", "2026-12-03", 0, 0.0, 12),
+        set("c", "pull_up", "2026-12-05", 0, 0.0, 13),
+        set("d", "dips", "2026-12-01", 0, 0.0, 15),
+        set("e", "dips", "2026-12-03", 0, 10.0, 5),
+        set("f", "dips", "2026-12-05", 0, 10.0, 6),
+    ];
+    // Weighted beats bodyweight only; repetitions compete with repetitions.
+    assert!(records_on(&sets, date("2026-12-01")).is_empty());
+    assert_eq!(records_on(&sets, date("2026-12-03")), ["dips"]);
+    assert_eq!(records_on(&sets, date("2026-12-05")), ["dips", "pull_up"]);
+
+    let records = exercise_records(&sets);
+    let find = |id: &str| records.iter().find(|r| r.exercise_id == id).unwrap();
+    let dips = find("dips");
+    assert_eq!(dips.first.day, date("2026-12-03"));
+    assert_eq!(dips.best.day, date("2026-12-05"));
+    assert_eq!(dips.session_count, 3);
+    assert!((dips.improvement - 10.0 / 30.0).abs() < 1e-9);
+    let pull_up = find("pull_up");
+    assert!(!pull_up.best.bodyweight);
+    assert_eq!(pull_up.best.day, date("2026-12-01"));
+    assert_eq!(pull_up.improvement, 0.0);
+}
+
+#[test]
+fn past_day_sets_stay_on_their_day_and_in_order() {
+    let now = date("2026-12-05").and_hms_opt(12, 0, 0).unwrap();
+    let day = date("2026-12-01");
+    for last in [
+        day.and_hms_opt(23, 58, 0).unwrap(),
+        day.and_hms_milli_opt(23, 59, 59, 900).unwrap(),
+    ] {
+        let mut repo = Repository::open(Memory::default(), || now).unwrap();
+        let mut first = repo.add_set("squat".into(), 100.0, 5, Some(day)).unwrap();
+        first.at = last;
+        repo.update_set(first.clone()).unwrap();
+        let second = repo.add_set("squat".into(), 100.0, 6, Some(day)).unwrap();
+        let third = repo.add_set("squat".into(), 100.0, 7, Some(day)).unwrap();
+        assert_eq!(
+            repo.sets_on(day).iter().map(|s| &s.id).collect::<Vec<_>>(),
+            [&first.id, &second.id, &third.id]
+        );
+        assert_eq!(repo.last_set_for("squat").unwrap().id, third.id);
+    }
+}

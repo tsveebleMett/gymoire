@@ -149,6 +149,13 @@ try {
   await page
     .getByRole("textbox", { name: "Wiederholungen", exact: true })
     .fill("8");
+  await page.getByText("Gewicht · kg", { exact: true }).tap();
+  check(
+    "Tapping the stepper label focuses the input without changing it",
+    await page
+      .getByRole("textbox", { name: "Gewicht · kg", exact: true })
+      .evaluate((el) => el === document.activeElement && el.value === "60"),
+  );
   await page
     .getByRole("button", { name: "Gewicht · kg erhöhen", exact: true })
     .click();

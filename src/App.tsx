@@ -1098,18 +1098,12 @@ function ExerciseDetail({
   const sessions = state.data;
   if (!sessions.length)
     return <p className="empty-state">Noch keine Sätze für diese Übung.</p>;
-  const best = sessions.reduce((a, b) =>
+  const bodyweight = sessions.every((item) => item.bodyweight),
+    // Never mix repetitions and kilograms in one chart or maximum.
+    comparable = sessions.filter((item) => item.bodyweight === bodyweight),
+    best = comparable.reduce((a, b) =>
       b.progressValue > a.progressValue ? b : a,
-    ),
-    bodyweight = sessions.every((item) => item.bodyweight),
-    records = new Set<string>();
-  let high = 0;
-  sessions.forEach((session) => {
-    if (session.progressValue > high) {
-      if (high > 0) records.add(session.day);
-      high = session.progressValue;
-    }
-  });
+    );
   return (
     <>
       <p className="muted">{groups[exercise.muscleGroup]}</p>
@@ -1118,7 +1112,7 @@ function ExerciseDetail({
         subtitle="Bester Satz pro Training"
       >
         <LineChart
-          points={sessions.map((session) => ({
+          points={comparable.map((session) => ({
             day: session.day,
             value: session.progressValue,
           }))}
@@ -1148,7 +1142,7 @@ function ExerciseDetail({
         <SessionCard
           key={session.day}
           session={session}
-          record={records.has(session.day)}
+          record={session.record}
         />
       ))}
     </>
