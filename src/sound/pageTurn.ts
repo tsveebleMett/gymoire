@@ -1,3 +1,5 @@
+import { pageSoundEnabled } from "../preferences";
+
 let context: AudioContext | undefined;
 
 // Stiff, brittle old paper: sparse irregular crackle grains instead of a smooth
@@ -35,6 +37,7 @@ function noiseBuffer(audio: AudioContext, seconds: number): AudioBuffer {
 
 // Called only by tab clicks: no files, microphone access or native permissions.
 export async function playPageTurn(): Promise<void> {
+  if (!pageSoundEnabled()) return;
   try {
     context ??= new AudioContext();
     const audio = context;

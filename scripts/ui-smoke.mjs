@@ -555,7 +555,18 @@ try {
   const stored = () => page.evaluate(async () =>
     (await import("/src/engine/api.ts")).api.snapshot());
   const beforeImport = await stored();
-  await page.getByRole("button", { name: "Statistik", exact: true }).click();
+  await page.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  await page.getByRole("heading", { name: "Einstellungen", exact: true }).waitFor();
+  await page.waitForTimeout(150);
+  await screenshot("09c-einstellungen");
+  await page.getByText("Seitenrascheln beim Blättern").click();
+  const rustles = await page.evaluate(() => window.audioSpy.rustles);
+  await page.getByRole("button", { name: "Kalender", exact: true }).click();
+  check("Page sound can be switched off and tabs leave the settings",
+    await page.evaluate(() => window.audioSpy.rustles) === rustles &&
+      await page.getByRole("heading", { name: "Kalender", exact: true }).count() === 1);
+  await page.getByRole("button", { name: "Einstellungen", exact: true }).click();
+  await page.getByText("Seitenrascheln beim Blättern").click();
   await page.getByRole("button", { name: "Aus FitNotes importieren" }).click();
   const importInput = page.getByLabel("FitNotes-Dateien");
   await importInput.setInputFiles([csv("other.csv", "Name,Wert\na,b")]);
@@ -571,7 +582,7 @@ try {
   await page.getByText("2 Sätze, 1 Gewichtseintrag", { exact: true }).waitFor();
   check("Import preview changes nothing",
     JSON.stringify(await stored()) === JSON.stringify(beforeImport));
-  await screenshot("09c-fitnotes-vorschau");
+  await screenshot("09d-fitnotes-vorschau");
   await page.getByRole("button", { name: "Daten ersetzen" }).click();
   await page.getByText("FitNotes-Daten importiert").waitFor();
   const imported = await stored();
@@ -583,6 +594,18 @@ try {
   await page.getByText("Eintrag wiederhergestellt").waitFor();
   check("Import can be undone",
     JSON.stringify(await stored()) === JSON.stringify(beforeImport));
+  await page.getByRole("button", { name: "Gewicht", exact: true }).click();
+  await page.locator(".chart-trend").waitFor();
+  const allRows = await page.locator(".weight-row").count();
+  await page.getByRole("button", { name: "Eigener Zeitraum", exact: true }).click();
+  await page.getByLabel("Von").fill(beforeImport.bodyWeights.map((w) => w.day.slice(0, 10)).sort().at(-2));
+  check("Weight range filters chart and history",
+    allRows > 2 && await page.locator(".weight-row").count() === 2 &&
+      await page.locator(".chart-trend").count() === 1);
+  await screenshot("09e-gewicht-zeitraum");
+  await page.getByLabel("Bis").fill("2001-01-01");
+  await page.getByText("Keine Einträge in diesem Zeitraum.").waitFor();
+  check("Empty weight range is explained", await page.locator(".chart-line").count() === 0);
   const silentPage = await context.newPage();
   const silentErrors = [];
   silentPage.on("pageerror", (error) => silentErrors.push(String(error)));

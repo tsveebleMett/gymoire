@@ -12,6 +12,7 @@ import {
   Plus,
   Scale,
   Search,
+  Settings as SettingsIcon,
   Trash2,
   Trophy,
   TrendingUp,
@@ -60,6 +61,8 @@ import { playPageTurn } from "./sound/pageTurn";
 import { exerciseIconUrl } from "./assets/exercises";
 import { cancelScan } from "./engine/barcode";
 import { FitNotesImport } from "./fitnotes";
+import { Settings } from "./settings";
+import { linearTrend, rangeStart, type WeightRange } from "./weightHistory";
 import {
   isNutritionModal,
   Nutrition,
@@ -119,6 +122,7 @@ export default function App() {
     [revision, setRevision] = useState(0),
     [modal, setModal] = useState<Modal>(null),
     [detail, setDetail] = useState<Exercise | null>(null),
+    [settings, setSettings] = useState(false),
     [notice, setNotice] = useState<Notice | null>(null),
     [busy, setBusy] = useState(false);
   const today = localDay();
@@ -167,7 +171,8 @@ export default function App() {
     }
   };
   const close = useCallback(() => setModal(null), []);
-  const canConsumeBack = modal !== null || detail !== null || tab !== "Heute";
+  const canConsumeBack =
+    modal !== null || settings || detail !== null || tab !== "Heute";
   const backActionRef = useRef<() => void>(() => {});
   backActionRef.current = () => {
     if (cancelScan()) return;
@@ -179,6 +184,10 @@ export default function App() {
       } else {
         setModal(null);
       }
+      return;
+    }
+    if (settings) {
+      setSettings(false);
       return;
     }
     if (detail) {
@@ -244,16 +253,42 @@ export default function App() {
       </div>
       <main className="book-frame app" aria-busy={busy}>
         <Header
-          title={detail?.name ?? tab}
-          icon={detail ? Dumbbell : tabs.find(({ name }) => name === tab)!.icon}
-          close={detail ? () => setDetail(null) : undefined}
+          title={settings ? "Einstellungen" : (detail?.name ?? tab)}
+          icon={
+            settings
+              ? SettingsIcon
+              : detail
+                ? Dumbbell
+                : tabs.find(({ name }) => name === tab)!.icon
+          }
+          close={
+            settings
+              ? () => setSettings(false)
+              : detail
+                ? () => setDetail(null)
+                : undefined
+          }
+          action={
+            settings || detail
+              ? undefined
+              : {
+                  icon: SettingsIcon,
+                  label: "Einstellungen",
+                  onClick: () => setSettings(true),
+                }
+          }
         />
         <div className="book-cover">
           <div className="page-wrap">
             <div className="page parchment">
-              <ScrollArea key={detail?.id ?? tab}>
+              <ScrollArea key={settings ? "settings" : (detail?.id ?? tab)}>
               {!data ? (
                 <ResourceError error={state.error} />
+              ) : settings ? (
+                <Settings
+                  onImport={() => setModal({ type: "import" })}
+                  onGoals={() => setModal({ type: "goals" })}
+                />
               ) : detail ? (
                 <ExerciseDetail exercise={detail} revision={revision} />
               ) : tab === "Heute" ? (
@@ -277,10 +312,10 @@ export default function App() {
                   snapshot={data.snapshot}
                   exercises={data.exercises}
                   onDetail={setDetail}
-                  onImport={() => setModal({ type: "import" })}
                 />
               ) : (
                 <Weight
+                  today={today}
                   snapshot={data.snapshot}
                   onEdit={(day) => setModal({ type: "weight", day })}
                   onDelete={(weight) => {
@@ -300,11 +335,14 @@ export default function App() {
           {tabs.map(({ name, icon: Icon }) => (
             <Button
               key={name}
-              aria-current={tab === name && !detail ? "page" : undefined}
+              aria-current={
+                tab === name && !detail && !settings ? "page" : undefined
+              }
               onClick={() => {
                 if (name !== tab) void playPageTurn();
                 setTab(name);
                 setDetail(null);
+                setSettings(false);
               }}
             >
               <Icon size={19} />
@@ -956,13 +994,11 @@ function Statistics({
   snapshot,
   exercises,
   onDetail,
-  onImport,
 }: {
   revision: number;
   snapshot: Snapshot;
   exercises: Exercise[];
   onDetail: (exercise: Exercise) => void;
-  onImport: () => void;
 }) {
   const [weeks, setWeeks] = useState(4);
   const state = useResource(
@@ -975,20 +1011,12 @@ function Statistics({
       ]),
     [weeks, revision],
   );
-  const importButton = (
-    <Button className="wide secondary" onClick={onImport}>
-      <FileUp size={17} /> Aus FitNotes importieren
-    </Button>
-  );
   if (!snapshot.sets.length)
     return (
-      <>
-        <div className="empty-state">
-          <Trophy size={45} />
-          <p>Noch keine Trainingsdaten.</p>
-        </div>
-        {importButton}
-      </>
+      <div className="empty-state">
+        <Trophy size={45} />
+        <p>Noch keine Trainingsdaten.</p>
+      </div>
     );
   return (
     <>
@@ -1010,7 +1038,6 @@ function Statistics({
           onDetail={onDetail}
         />
       )}
-      {importButton}
     </>
   );
 }
@@ -1213,10 +1240,12 @@ function SessionCard({
   );
 }
 function Weight({
+  today,
   snapshot,
   onEdit,
   onDelete,
 }: {
+  today: string;
   snapshot: Snapshot;
   onEdit: (day: string) => void;
   onDelete: (weight: Snapshot["bodyWeights"][number]) => void;
@@ -1224,8 +1253,25 @@ function Weight({
   const weights = [...snapshot.bodyWeights].sort((a, b) =>
       a.day.localeCompare(b.day),
     ),
-    latest = weights[weights.length - 1],
-    change = latest ? latest.kg - weights[0].kg : 0;
+    latest = weights[weights.length - 1];
+  const [range, setRange] = useState<WeightRange>("all"),
+    [from, setFrom] = useState(weights[0]?.day.slice(0, 10) ?? today),
+    [to, setTo] = useState(today);
+  const start = range === "custom" ? from : rangeStart(range, today),
+    end = range === "custom" ? to : today,
+    shown = weights.filter((item) => {
+      const day = item.day.slice(0, 10);
+      return (!start || day >= start) && day <= end;
+    }),
+    points = shown.map((item) => ({ day: item.day, value: item.kg })),
+    trend = linearTrend(points),
+    change = shown.length ? shown[shown.length - 1].kg - shown[0].kg : 0;
+  const signed = (value: number, digits = 1) => {
+    const text = Math.abs(value).toLocaleString("de-DE", {
+      maximumFractionDigits: digits,
+    });
+    return `${text === "0" ? "±" : value > 0 ? "+" : "−"}${text} kg`;
+  };
   return (
     <>
       <h2 className="page-heading">Körpergewicht</h2>
@@ -1237,19 +1283,68 @@ function Weight({
               {number(latest.kg)} <span>kg</span>
             </div>
             <p className="muted">{longDay(latest.day)}</p>
-            {weights.length > 1 && (
-              <p>
-                {change > 0 ? "+" : change < 0 ? "−" : "±"}
-                {number(Math.abs(change))} kg seit {shortDay(weights[0].day)}
+            <div
+              className="segment weight-range"
+              role="group"
+              aria-label="Zeitraum"
+            >
+              {(
+                [
+                  ["3m", "3 Monate"],
+                  ["1y", "1 Jahr"],
+                  ["5y", "5 Jahre"],
+                  ["all", "Alles"],
+                  ["custom", "Eigener Zeitraum"],
+                ] as const
+              ).map(([value, label]) => (
+                <Button
+                  key={value}
+                  aria-pressed={range === value}
+                  onClick={() => setRange(value)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            {range === "custom" && (
+              <div className="date-range">
+                <label>
+                  Von
+                  <Input
+                    type="date"
+                    value={from}
+                    max={to}
+                    onChange={(event) => setFrom(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Bis
+                  <Input
+                    type="date"
+                    value={to}
+                    min={from}
+                    max={today}
+                    onChange={(event) => setTo(event.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+            {shown.length ? (
+              <LineChart
+                key={`${start}-${end}`}
+                points={points}
+                unit="kg"
+                trend={trend}
+              />
+            ) : (
+              <p className="empty-state">Keine Einträge in diesem Zeitraum.</p>
+            )}
+            {trend && (
+              <p className="small">
+                {signed(change)} seit {shortDay(shown[0].day)} · Trend:{" "}
+                {signed(trend.perMonth, 2)} pro Monat
               </p>
             )}
-            <LineChart
-              points={weights.map((item) => ({
-                day: item.day,
-                value: item.kg,
-              }))}
-              unit="kg"
-            />
           </>
         ) : (
           <div className="empty-state">
@@ -1264,8 +1359,8 @@ function Weight({
             : "Gewicht eintragen"}
         </Button>
       </Card>
-      {weights.length > 0 && <h2>Verlauf</h2>}
-      {[...weights].reverse().map((weight) => (
+      {shown.length > 0 && <h2>Verlauf</h2>}
+      {[...shown].reverse().map((weight) => (
         <div className="weight-row" key={weight.day}>
           <button
             className="text-button"

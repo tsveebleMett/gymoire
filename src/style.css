@@ -978,6 +978,34 @@ small,
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.chart-trend {
+  fill: none;
+  stroke: #a3241c;
+  stroke-width: 2.4;
+  stroke-dasharray: 7 4;
+}
+.weight-range {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.weight-range .quest-button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.weight-range .quest-button:last-child {
+  grid-column: span 2;
+}
+.date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.date-range input {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 6px;
+  font-size: 16px;
+}
 .chart-dot {
   fill: #e2c184;
   stroke: #68462a;

@@ -87,10 +87,12 @@ export function Header({
   title,
   icon: Icon,
   close,
+  action,
 }: {
   title: string;
   icon: LucideIcon;
   close?: () => void;
+  action?: { icon: LucideIcon; label: string; onClick: () => void };
 }) {
   return (
     <header className="book-header">
@@ -103,6 +105,15 @@ export function Header({
       {close && (
         <button className="close-button" aria-label="Schließen" onClick={close}>
           ×
+        </button>
+      )}
+      {action && (
+        <button
+          className="close-button"
+          aria-label={action.label}
+          onClick={action.onClick}
+        >
+          <action.icon size={24} strokeWidth={1.8} />
         </button>
       )}
     </header>

@@ -50,7 +50,9 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 - While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
 - Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
 - Weight supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
-- The FitNotes import opens from Statistics and shows what is added and deleted before it writes.
+- The gear in the header opens Settings: nutrition goals, page sound and FitNotes import. Device preferences live in localStorage, not in `gymoire.json`.
+- The weight chart covers 3 months, 1 year, 5 years, everything or a custom range, with a least-squares trend line over the entries shown.
+- The FitNotes import opens from Settings and shows what is added and deleted before it writes.
 - Line-chart points are selectable; above 40 points the nearest one to the tap is selected. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
 - Layout targets 360–430 px portrait viewports, applies safe-area insets, disables viewport zoom and shows a rotate-to-portrait guard in mobile landscape. Native platform orientation still needs a device check; manifest transformation and iOS configuration have automated coverage.
 
