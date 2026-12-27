@@ -1,3 +1,4 @@
+use crate::nutrition::{self, Food, FoodEntry};
 use crate::repository::{Repository, SaveStore};
 use crate::{
     catalog, compare_periods, exercise_records, exercise_sessions, group_by_exercise, records_on,
@@ -142,6 +143,52 @@ pub fn execute<S: SaveStore, C: Fn() -> NaiveDateTime>(
         "exercise_by_id" => {
             let id: String = field(&args, "id")?;
             value(repo.exercises().into_iter().find(|e: &Exercise| e.id == id))
+        }
+        "normalize_barcode" => value(nutrition::normalize_barcode(&field::<String>(
+            &args, "value",
+        )?)),
+        "parse_product" => value(nutrition::parse_product(
+            &field::<String>(&args, "barcode")?,
+            &field::<String>(&args, "body")?,
+        )?),
+        "find_food" => value(nutrition::find_food(
+            &repo.snapshot,
+            &field::<String>(&args, "barcode")?,
+        )),
+        "search_foods" => value(nutrition::search_foods(
+            &repo.snapshot,
+            &field::<String>(&args, "query")?,
+        )),
+        "save_food" => value(repo.save_food(field::<Food>(&args, "food")?)?),
+        "delete_food" => {
+            repo.delete_food(&field::<String>(&args, "id")?)?;
+            Ok(Value::Null)
+        }
+        "add_food_entry" => value(repo.add_food_entry(
+            field(&args, "food")?,
+            field(&args, "amount")?,
+            field(&args, "meal")?,
+            field(&args, "day")?,
+        )?),
+        "update_food_entry" => {
+            repo.update_food_entry(field::<FoodEntry>(&args, "entry")?)?;
+            Ok(Value::Null)
+        }
+        "delete_food_entry" => {
+            repo.delete_food_entry(&field::<String>(&args, "id")?)?;
+            Ok(Value::Null)
+        }
+        "restore_food_entry" => {
+            repo.restore_food_entry(field::<FoodEntry>(&args, "entry")?)?;
+            Ok(Value::Null)
+        }
+        "nutrition_day" => value(nutrition::day_nutrition(
+            &repo.snapshot,
+            field(&args, "day")?,
+        )),
+        "set_nutrition_goals" => {
+            repo.set_nutrition_goals(field(&args, "goals")?)?;
+            Ok(Value::Null)
         }
         _ => Err(format!("Unknown operation: {operation}")),
     }

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub mod api;
 pub mod catalog;
+pub mod nutrition;
 pub mod repository;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -51,6 +52,12 @@ pub struct Snapshot {
     pub sets: Vec<LoggedSet>,
     #[serde(default)]
     pub body_weights: Vec<BodyWeight>,
+    #[serde(default)]
+    pub custom_foods: Vec<nutrition::Food>,
+    #[serde(default)]
+    pub food_entries: Vec<nutrition::FoodEntry>,
+    #[serde(default)]
+    pub nutrition_goals: nutrition::NutritionGoals,
 }
 
 impl Default for Snapshot {
@@ -60,6 +67,9 @@ impl Default for Snapshot {
             custom_exercises: vec![],
             sets: vec![],
             body_weights: vec![],
+            custom_foods: vec![],
+            food_entries: vec![],
+            nutrition_goals: Default::default(),
         }
     }
 }

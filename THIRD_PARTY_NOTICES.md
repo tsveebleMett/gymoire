@@ -7,6 +7,13 @@ under the SIL Open Font License 1.1. The complete original copyright and license
 are preserved in [`src/assets/fonts/OFL-CrimsonPro.txt`](src/assets/fonts/OFL-CrimsonPro.txt).
 The font and license were recovered unchanged from this project's Flutter branch.
 
+## Open Food Facts
+
+Product names and nutrition values looked up by barcode come from
+[Open Food Facts](https://world.openfoodfacts.org) under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). No product
+data is bundled with the app.
+
 ## Visual reference
 
 The component styling is independently implemented with CSS and original SVG,

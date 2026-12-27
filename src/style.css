@@ -322,8 +322,8 @@ small,
 }
 .bottom-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
   padding: 9px 1px 2px;
   flex-shrink: 0;
 }
@@ -367,11 +367,11 @@ small,
   color: #fff0be;
 }
 .bottom-bar .quest-button {
-  font-size: 14px;
+  font-size: 13px;
   min-width: 0;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 2px 5px;
+  padding: 6px 0 5px;
   min-height: 61px;
 }
 .bottom-bar .quest-button svg {
@@ -1100,6 +1100,143 @@ small,
 .portrait-warning {
   display: none;
 }
+.food-tile {
+  border: 0;
+  border-bottom: 1px solid #a5814b66;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 1px;
+}
+.food-tile > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.food-tile strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.food-tile small {
+  display: block;
+  color: #795839;
+  margin-top: 3px;
+}
+.food-tile b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.food-tile + .quest-button {
+  margin-top: 13px;
+}
+.meal-heading {
+  margin-top: 0;
+}
+.day-heading {
+  text-align: center;
+}
+.macro-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 9px;
+  margin: 12px 0;
+  font-size: 16px;
+}
+.goal-bar {
+  width: 100%;
+  height: 10px;
+  border: 1px solid #99733d66;
+  background: #8b652320;
+  box-shadow: inset 0 1px 2px #6e4b3033;
+}
+.goal-bar i {
+  display: block;
+  height: 100%;
+  background: #68412a;
+}
+.meal-grid,
+.nutrient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 8px 0 14px;
+}
+.nutrient-grid {
+  gap: 14px 10px;
+  align-items: end;
+}
+.meal-grid .quest-button[aria-pressed="true"] {
+  background: linear-gradient(#86542d, #5c3722);
+  color: #f9ddab;
+  text-shadow: none;
+  filter: none;
+}
+.picker-results + .quest-button {
+  margin-top: 14px;
+}
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.food-label {
+  display: block;
+}
+.portion strong {
+  font-size: 19px;
+}
+.portion span {
+  font-size: 13px;
+}
+.barcode-form {
+  display: flex;
+  gap: 7px;
+  margin: 12px 0;
+}
+.barcode-form .quest-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+/* The camera preview sits behind the web view while scanning. */
+html.scanning,
+html.scanning body {
+  background: transparent !important;
+}
+html.scanning .app,
+html.scanning .dialog-backdrop,
+html.scanning .toast {
+  visibility: hidden;
+}
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  color: #f2d99b;
+}
+.scanner p {
+  background: #000b;
+  padding: 8px 14px;
+}
+.scanner-frame {
+  width: min(82vw, 340px);
+  height: 170px;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 1px #000a;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1167,7 +1304,7 @@ small,
     gap: 3px;
   }
   .bottom-bar .quest-button {
-    font-size: 13px;
+    font-size: 12px;
   }
   .title-bar h1 {
     font-size: 23px;

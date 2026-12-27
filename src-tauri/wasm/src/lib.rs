@@ -76,5 +76,17 @@ exports!(
     weekly_summaries,
     compare_periods,
     sets_per_muscle_group,
-    exercise_by_id
+    exercise_by_id,
+    normalize_barcode,
+    parse_product,
+    find_food,
+    search_foods,
+    save_food,
+    delete_food,
+    add_food_entry,
+    update_food_entry,
+    delete_food_entry,
+    restore_food_entry,
+    nutrition_day,
+    set_nutrition_goals
 );

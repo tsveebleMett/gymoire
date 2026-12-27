@@ -1,0 +1,1 @@
+{"identifier":"android","description":"Barcode scanner on Android","windows":["main"],"platforms":["android"],"permissions":["barcode-scanner:default"]}

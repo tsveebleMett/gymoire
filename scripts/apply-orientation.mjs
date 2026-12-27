@@ -23,7 +23,18 @@ export function portraitManifest(xml) {
       );
   return xml.replace(tag, next);
 }
+// ML Kit creates its registrars through reflection. Its own rules keep the classes,
+// but current R8 versions still strip their constructors, which crashes the barcode
+// scanner in release builds. The generated project picks up every *.pro file.
+export const scannerRules = `-keepclassmembers class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+`;
 if (existsSync(manifest)) {
+  writeFileSync(
+    resolve(root, "src-tauri/gen/android/app/proguard-gymoire.pro"),
+    scannerRules,
+  );
   const xml = readFileSync(manifest, "utf8");
   const next = portraitManifest(xml);
   if (next !== xml) writeFileSync(manifest, next);

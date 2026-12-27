@@ -4,7 +4,15 @@ export type MuscleGroup = 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'co
 export interface Exercise { id: string; name: string; muscleGroup: MuscleGroup }
 export interface LoggedSet { id: string; exerciseId: string; weightKg: number; reps: number; at: string }
 export interface BodyWeight { day: string; kg: number }
-export interface Snapshot { version: number; customExercises: Exercise[]; sets: LoggedSet[]; bodyWeights: BodyWeight[] }
+export interface Snapshot { version: number; customExercises: Exercise[]; sets: LoggedSet[]; bodyWeights: BodyWeight[]; customFoods: Food[]; foodEntries: FoodEntry[]; nutritionGoals: NutritionGoals }
+export interface Nutrients { kcal: number; protein: number; carbs: number; fat: number }
+export interface Food { id: string; name: string; brand: string | null; barcode: string | null; unit: 'g' | 'ml'; serving: number | null; per100: Nutrients; source: 'custom' | 'openfoodfacts' }
+export interface ParsedProduct { food: Food; missing: string[] }
+export interface KnownFood { food: Food; lastAmount: number | null }
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export interface FoodEntry { id: string; day: string; meal: Meal; amount: number; food: Food }
+export interface NutritionGoals { kcal: number | null; protein: number | null; carbs: number | null; fat: number | null }
+export interface NutritionDay { meals: { meal: Meal; entries: { entry: FoodEntry; nutrients: Nutrients }[]; totals: Nutrients }[]; totals: Nutrients; goals: NutritionGoals }
 export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number; topWeight: number; maxReps: number; volume: number; bodyweight: boolean; progressValue: number; record: boolean; bestSet: LoggedSet }
 export interface RecordEntry { exerciseId: string; best: Session; first: Session; sessionCount: number; improvement: number }
 export interface Totals { trainingDays: number; sets: number; volume: number }
@@ -38,4 +46,16 @@ export const api = {
   weeklySummaries: (weeks: number, day?: string) => call<Week[]>('weekly_summaries', { weeks, day }),
   comparePeriods: (weeks: number, day?: string) => call<{ current: Totals; previous: Totals }>('compare_periods', { weeks, day }),
   setsPerMuscleGroup: (weeks: number, day?: string) => call<Record<MuscleGroup, number>>('sets_per_muscle_group', { weeks, day }),
+  normalizeBarcode: (value: string) => call<string | null>('normalize_barcode', { value }),
+  parseProduct: (barcode: string, body: string) => call<ParsedProduct | null>('parse_product', { barcode, body }),
+  findFood: (barcode: string) => call<KnownFood | null>('find_food', { barcode }),
+  searchFoods: (query: string) => call<KnownFood[]>('search_foods', { query }),
+  saveFood: (food: Food) => call<Food>('save_food', { food }),
+  deleteFood: (id: string) => call<void>('delete_food', { id }),
+  addFoodEntry: (food: Food, amount: number, meal: Meal, day: string) => call<FoodEntry>('add_food_entry', { food, amount, meal, day }),
+  updateFoodEntry: (entry: FoodEntry) => call<void>('update_food_entry', { entry }),
+  deleteFoodEntry: (id: string) => call<void>('delete_food_entry', { id }),
+  restoreFoodEntry: (entry: FoodEntry) => call<void>('restore_food_entry', { entry }),
+  nutritionDay: (day: string) => call<NutritionDay>('nutrition_day', { day }),
+  setNutritionGoals: (goals: NutritionGoals) => call<void>('set_nutrition_goals', { goals }),
 };

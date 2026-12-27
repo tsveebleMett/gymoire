@@ -14,6 +14,7 @@ import {
   Trash2,
   Trophy,
   TrendingUp,
+  Utensils,
 } from "lucide-react";
 import {
   api,
@@ -35,7 +36,6 @@ import {
   Input,
   ScrollArea,
   Segment,
-  Skeleton,
   Spinner,
   Stepper,
   Toast,
@@ -57,8 +57,18 @@ import { Jimmy } from "./jimmy";
 import { jimmyFor } from "./jimmyMood";
 import { playPageTurn } from "./sound/pageTurn";
 import { exerciseIconUrl } from "./assets/exercises";
+import { cancelScan } from "./engine/barcode";
+import {
+  isNutritionModal,
+  Nutrition,
+  nutritionBack,
+  NutritionDialog,
+  nutritionHeader,
+  type NutritionModal,
+} from "./nutrition";
+import { ResourceError, useResource } from "./useResource";
 
-type Tab = "Heute" | "Kalender" | "Statistik" | "Gewicht";
+type Tab = "Heute" | "Kalender" | "Ernährung" | "Statistik" | "Gewicht";
 type Modal =
   | { type: "picker"; day: string }
   | { type: "custom"; day: string; name: string; group?: MuscleGroup }
@@ -70,35 +80,9 @@ type Modal =
       last?: LoggedSet | null;
     }
   | { type: "weight"; day: string }
+  | NutritionModal
   | null;
 type Notice = { text: string; undo?: () => Promise<unknown> };
-function useResource<T>(load: () => Promise<T>, dependencies: unknown[]) {
-  const [state, setState] = useState<{ data?: T; error?: string }>({});
-  // Keep the loaded screen mounted during refresh, preserving calendar selection.
-  useEffect(() => {
-    let active = true;
-    load()
-      .then((data) => {
-        if (active) setState({ data });
-      })
-      .catch((error) => {
-        if (active) setState({ error: String(error) });
-      });
-    return () => {
-      active = false;
-    };
-  }, dependencies);
-  return state;
-}
-function ResourceError({ error }: { error?: string }) {
-  return error ? (
-    <p role="alert" className="error">
-      {error}
-    </p>
-  ) : (
-    <Skeleton />
-  );
-}
 function GroupBadge({
   group,
   exerciseId,
@@ -183,9 +167,12 @@ export default function App() {
   const canConsumeBack = modal !== null || detail !== null || tab !== "Heute";
   const backActionRef = useRef<() => void>(() => {});
   backActionRef.current = () => {
+    if (cancelScan()) return;
     if (modal) {
       if (modal.type === "custom") {
         setModal({ type: "picker", day: modal.day });
+      } else if (isNutritionModal(modal)) {
+        setModal(nutritionBack(modal));
       } else {
         setModal(null);
       }
@@ -239,6 +226,7 @@ export default function App() {
   const tabs: { name: Tab; icon: typeof Dumbbell }[] = [
     { name: "Heute", icon: Dumbbell },
     { name: "Kalender", icon: CalendarDays },
+    { name: "Ernährung", icon: Utensils },
     { name: "Statistik", icon: TrendingUp },
     { name: "Gewicht", icon: Scale },
   ];
@@ -278,6 +266,8 @@ export default function App() {
                   dayLog={dayLog}
                   today={today}
                 />
+              ) : tab === "Ernährung" ? (
+                <Nutrition today={today} revision={revision} onOpen={setModal} />
               ) : tab === "Statistik" ? (
                 <Statistics
                   revision={revision}
@@ -319,7 +309,19 @@ export default function App() {
           ))}
         </nav>
       </main>
-      {modal && data && (
+      {modal && data && isNutritionModal(modal) && (
+        <Dialog {...nutritionHeader(modal)} close={close}>
+          <NutritionDialog
+            modal={modal}
+            setModal={setModal}
+            mutate={mutate}
+            busy={busy}
+            goals={data.snapshot.nutritionGoals}
+            revision={revision}
+          />
+        </Dialog>
+      )}
+      {modal && data && !isNutritionModal(modal) && (
         <Dialog
           icon={
             modal.type === "picker"
