@@ -65,7 +65,10 @@ commands!(
     delete_food_entry,
     restore_food_entry,
     nutrition_day,
-    set_nutrition_goals
+    set_nutrition_goals,
+    preview_fitnotes,
+    import_fitnotes,
+    restore_snapshot
 );
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -136,7 +139,10 @@ pub fn run() {
             delete_food_entry,
             restore_food_entry,
             nutrition_day,
-            set_nutrition_goals
+            set_nutrition_goals,
+            preview_fitnotes,
+            import_fitnotes,
+            restore_snapshot
         ])
         .run(tauri::generate_context!())
         .expect("error running Gymoire");

@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 pub mod api;
 pub mod catalog;
+pub mod fitnotes;
 pub mod nutrition;
 pub mod repository;
 

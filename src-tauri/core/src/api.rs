@@ -190,6 +190,18 @@ pub fn execute<S: SaveStore, C: Fn() -> NaiveDateTime>(
             repo.set_nutrition_goals(field(&args, "goals")?)?;
             Ok(Value::Null)
         }
+        "preview_fitnotes" => value(repo.preview_fitnotes(
+            &field::<Vec<String>>(&args, "files")?,
+            field(&args, "clearNutrition")?,
+        )?),
+        "import_fitnotes" => value(repo.import_fitnotes(
+            &field::<Vec<String>>(&args, "files")?,
+            field(&args, "clearNutrition")?,
+        )?),
+        "restore_snapshot" => {
+            repo.restore_snapshot(field(&args, "snapshot")?)?;
+            Ok(Value::Null)
+        }
         _ => Err(format!("Unknown operation: {operation}")),
     }
     .map(|v| if v.is_null() { json!(null) } else { v })

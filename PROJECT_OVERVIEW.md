@@ -9,8 +9,9 @@ Gymoire is a portrait-first training, nutrition and body-weight journal with a G
 - `src-tauri/wasm`: wasm-bindgen exports and browser localStorage implementation.
 - `src/engine`: typed API and runtime selection between Tauri invoke and WASM.
 - `src-tauri/core/src/nutrition.rs`: foods, entries, goals, barcode check digits, Open Food Facts parsing and day totals.
+- `src-tauri/core/src/fitnotes.rs`, `src/fitnotes.tsx`: import of FitNotes CSV exports.
 - `src/nutrition.tsx`: Nutrition screen and its dialogs. `src/engine/barcode.ts`: camera scan (Tauri plugin, Android only) and product request.
-- `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
+- `src/App.tsx`: Today, Calendar and Statistics screens (Statistics holds the Training and Weight areas); shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
 - `src/sound/pageTurn.ts`: original 340 ms page rustle synthesized with Web Audio; a lazy, reusable AudioContext, filtered noise bursts and a quiet low flap. No audio files or native permissions.
 - `src/jimmy.tsx`, `src/jimmyMood.ts`: mascot component and the rules for his mood and line. Faces are flat-colour SVGs in `src/assets/jimmy`.
@@ -32,6 +33,8 @@ Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes
 
 Food values are per 100 g or ml: calories, protein, carbohydrates and fat. Each entry stores a copy of its food, so later corrections do not change history. A barcode resolves to the user's own food first, then to a logged product, then to Open Food Facts. Missing or implausible database values are never treated as zero; the user has to supply them. Product data is ODbL-licensed: `source` records its origin even after corrections, and the interface shows the attribution.
 
+A FitNotes import replaces stored data by kind: the workout export replaces sets and custom exercises, the body tracker export replaces weights. Nutrition is only cleared on request. Each catalog exercise has at most one FitNotes counterpart; all others become custom exercises. FitNotes exports no times, so sets keep their order from 18:00 on. Rows without repetitions, unknown categories and future days are skipped. A file that is unreadable or has no usable rows changes nothing.
+
 ## Interface
 
 - Today shows weekly goal progress, today's set count and volume, record/rest information and the daily log.
@@ -46,8 +49,11 @@ Food values are per 100 g or ml: calories, protein, carbohydrates and fat. Each 
 - Nutrition shows calories and macronutrients against optional daily goals and logs four meals per day, including past days.
 - While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
 - Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
-- Weight supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
-- Line-chart points are selectable. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
+- Weight is an area of Statistics. Its history renders 30 entries at a time (`src/useLazyCount.ts`). It supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
+- The gear in the header opens Settings: nutrition goals, page sound and FitNotes import. Device preferences live in localStorage, not in `gymoire.json`.
+- The weight chart covers 3 months, 1 year, 5 years, everything or a custom range, with a least-squares trend line over the entries shown.
+- The FitNotes import opens from Settings and shows what is added and deleted before it writes.
+- Line-chart points are selectable; above 40 points the nearest one to the tap is selected. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
 - Layout targets 360–430 px portrait viewports, applies safe-area insets, disables viewport zoom and shows a rotate-to-portrait guard in mobile landscape. Native platform orientation still needs a device check; manifest transformation and iOS configuration have automated coverage.
 
 ## Checks

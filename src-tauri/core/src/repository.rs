@@ -1,3 +1,4 @@
+use crate::fitnotes::{self, ImportSummary};
 use crate::nutrition::{valid_amount, Food, FoodEntry, Meal, NutritionGoals};
 use crate::{catalog, BodyWeight, Exercise, LoggedSet, MuscleGroup, Snapshot};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
@@ -183,6 +184,32 @@ impl<S: SaveStore, C: Fn() -> NaiveDateTime> Repository<S, C> {
     }
     pub fn delete_weight(&mut self, day: NaiveDate) -> Result<(), String> {
         self.change(|s| s.body_weights.retain(|w| w.day.date() != day))
+    }
+
+    pub fn preview_fitnotes(
+        &self,
+        files: &[String],
+        clear_nutrition: bool,
+    ) -> Result<ImportSummary, String> {
+        fitnotes::replace(&self.snapshot, files, clear_nutrition, (self.clock)())
+            .map(|(_, summary)| summary)
+    }
+    pub fn import_fitnotes(
+        &mut self,
+        files: &[String],
+        clear_nutrition: bool,
+    ) -> Result<ImportSummary, String> {
+        let (next, summary) =
+            fitnotes::replace(&self.snapshot, files, clear_nutrition, (self.clock)())?;
+        self.change(|s| *s = next)?;
+        Ok(summary)
+    }
+    /// Undoes an import by writing back the snapshot read before it.
+    pub fn restore_snapshot(&mut self, snapshot: Snapshot) -> Result<(), String> {
+        if snapshot.version != 1 {
+            return Err(format!("Unsupported version: {}", snapshot.version));
+        }
+        self.change(|s| *s = snapshot)
     }
 
     /// Creates a custom food, or updates or restores the one with the same ID. A
