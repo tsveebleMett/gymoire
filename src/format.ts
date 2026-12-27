@@ -14,7 +14,11 @@ export const localDay = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 export const dateOf = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00`);
 export const shortDay = (day: string) =>
-  dateOf(day).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+  dateOf(day).toLocaleDateString("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: dateOf(day).getFullYear() === new Date().getFullYear() ? undefined : "2-digit",
+  });
 export const longDay = (day: string) =>
   dateOf(day).toLocaleDateString("de-DE", {
     weekday: "long",

@@ -25,6 +25,8 @@ export function LineChart({
           252;
   const y = (v: number) => 126 - ((v - low) / (high - low)) * 106;
   const chosen = selected === null ? null : points[selected];
+  // Long histories would turn into a band of dots with overlapping touch areas.
+  const dense = points.length > 40;
   return (
     <div className="chart">
       <svg viewBox="0 0 320 166" role="img" aria-label={`Verlauf in ${unit}`}>
@@ -41,7 +43,37 @@ export function LineChart({
           points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")}
           className="chart-line"
         />
-        {points.map((p, i) => (
+        {dense && (
+          <>
+            {chosen && (
+              <circle
+                cx={x(selected!)}
+                cy={y(chosen.value)}
+                r="4"
+                className="chart-dot"
+              />
+            )}
+            <rect
+              x="38"
+              y="8"
+              width="260"
+              height="124"
+              fill="transparent"
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect(),
+                  at = 38 + ((event.clientX - box.left) / box.width) * 260;
+                setSelected(
+                  points.reduce(
+                    (best, _, i) =>
+                      Math.abs(x(i) - at) < Math.abs(x(best) - at) ? i : best,
+                    0,
+                  ),
+                );
+              }}
+            />
+          </>
+        )}
+        {!dense && points.map((p, i) => (
           <g key={p.day}>
             <circle cx={x(i)} cy={y(p.value)} r="4" className="chart-dot" />
             <circle
@@ -69,7 +101,9 @@ export function LineChart({
       <p className="chart-caption">
         {chosen
           ? `${shortDay(chosen.day)} · ${number(chosen.value)} ${unit}`
-          : "Punkt antippen, um den Wert zu lesen"}
+          : dense
+            ? "Verlauf antippen, um den Wert zu lesen"
+            : "Punkt antippen, um den Wert zu lesen"}
       </p>
     </div>
   );

@@ -10,6 +10,7 @@ Gymoire is a local, portrait-first training, nutrition and body-weight journal b
 - **Sets:** weight/repetition steppers, repeat from last values, edit, delete and undo; 0 kg denotes bodyweight.
 - **Statistics:** 4/12-week period comparison, weekly training bars, muscle-group totals, records and exercise details with timeline and every session.
 - **Nutrition:** food log per meal with calories, protein, carbohydrates and fat; barcode scanner on Android, barcode number entry elsewhere, custom foods, corrections and daily goals.
+- **FitNotes import:** replaces training and body weights with the CSV exports of FitNotes, with a preview and undo.
 - **Weight:** dated input, history, chart, edit and delete with undo.
 
 The mobile layout targets 360–430 px portrait widths with safe-area support.

@@ -551,6 +551,38 @@ try {
   check("Consecutive training days show a factual rest recommendation",
     await page.getByText(/Trainingstage in Folge – Ruhetag empfohlen/).count() === 1);
   await screenshot("09b-ruhehinweis");
+  const csv = (name, text) => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
+  const stored = () => page.evaluate(async () =>
+    (await import("/src/engine/api.ts")).api.snapshot());
+  const beforeImport = await stored();
+  await page.getByRole("button", { name: "Statistik", exact: true }).click();
+  await page.getByRole("button", { name: "Aus FitNotes importieren" }).click();
+  const importInput = page.getByLabel("FitNotes-Dateien");
+  await importInput.setInputFiles([csv("other.csv", "Name,Wert\na,b")]);
+  await page.getByText(/kein lesbarer FitNotes-Export/).waitFor();
+  await importInput.setInputFiles([
+    csv("FitNotes_Export.csv",
+      "Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time\n" +
+      "2015-01-01,Barbell Squat,Legs,60.0,kgs,8,,,\n2026-12-01,Hacksquat,Legs,80.0,kgs,5,,,\n" +
+      "2026-12-01,Stationary Bike,Cardio,,,,10,km,0:20:00"),
+    csv("FitNotes_BodyTracker_Export.csv",
+      "Date,Time,Measurement,Value,Unit\n2015-01-02,08:00:00,Bodyweight,75.0,kgs"),
+  ]);
+  await page.getByText("2 Sätze, 1 Gewichtseintrag", { exact: true }).waitFor();
+  check("Import preview changes nothing",
+    JSON.stringify(await stored()) === JSON.stringify(beforeImport));
+  await screenshot("09c-fitnotes-vorschau");
+  await page.getByRole("button", { name: "Daten ersetzen" }).click();
+  await page.getByText("FitNotes-Daten importiert").waitFor();
+  const imported = await stored();
+  check("Import replaces training and weights but keeps nutrition",
+    imported.sets.length === 2 && imported.bodyWeights.length === 1 &&
+      imported.customExercises.length === 1 &&
+      JSON.stringify(imported.foodEntries) === JSON.stringify(beforeImport.foodEntries));
+  await page.getByRole("button", { name: "Rückgängig", exact: true }).click();
+  await page.getByText("Eintrag wiederhergestellt").waitFor();
+  check("Import can be undone",
+    JSON.stringify(await stored()) === JSON.stringify(beforeImport));
   const silentPage = await context.newPage();
   const silentErrors = [];
   silentPage.on("pageerror", (error) => silentErrors.push(String(error)));

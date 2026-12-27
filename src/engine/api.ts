@@ -13,6 +13,7 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export interface FoodEntry { id: string; day: string; meal: Meal; amount: number; food: Food }
 export interface NutritionGoals { kcal: number | null; protein: number | null; carbs: number | null; fat: number | null }
 export interface NutritionDay { meals: { meal: Meal; entries: { entry: FoodEntry; nutrients: Nutrients }[]; totals: Nutrients }[]; totals: Nutrients; goals: NutritionGoals }
+export interface ImportSummary { newSets: number; skippedSets: number; firstDay: string | null; lastDay: string | null; newExercises: string[]; newWeights: number; deletedSets: number; deletedExercises: number; deletedWeights: number; deletedFoodEntries: number; deletedFoods: number }
 export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number; topWeight: number; maxReps: number; volume: number; bodyweight: boolean; progressValue: number; record: boolean; bestSet: LoggedSet }
 export interface RecordEntry { exerciseId: string; best: Session; first: Session; sessionCount: number; improvement: number }
 export interface Totals { trainingDays: number; sets: number; volume: number }
@@ -57,5 +58,8 @@ export const api = {
   deleteFoodEntry: (id: string) => call<void>('delete_food_entry', { id }),
   restoreFoodEntry: (entry: FoodEntry) => call<void>('restore_food_entry', { entry }),
   nutritionDay: (day: string) => call<NutritionDay>('nutrition_day', { day }),
+  previewFitnotes: (files: string[], clearNutrition: boolean) => call<ImportSummary>('preview_fitnotes', { files, clearNutrition }),
+  importFitnotes: (files: string[], clearNutrition: boolean) => call<ImportSummary>('import_fitnotes', { files, clearNutrition }),
+  restoreSnapshot: (snapshot: Snapshot) => call<void>('restore_snapshot', { snapshot }),
   setNutritionGoals: (goals: NutritionGoals) => call<void>('set_nutrition_goals', { goals }),
 };

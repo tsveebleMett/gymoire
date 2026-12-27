@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Dumbbell,
+  FileUp,
   ListPlus,
   Pencil,
   Plus,
@@ -58,6 +59,7 @@ import { jimmyFor } from "./jimmyMood";
 import { playPageTurn } from "./sound/pageTurn";
 import { exerciseIconUrl } from "./assets/exercises";
 import { cancelScan } from "./engine/barcode";
+import { FitNotesImport } from "./fitnotes";
 import {
   isNutritionModal,
   Nutrition,
@@ -80,6 +82,7 @@ type Modal =
       last?: LoggedSet | null;
     }
   | { type: "weight"; day: string }
+  | { type: "import" }
   | NutritionModal
   | null;
 type Notice = { text: string; undo?: () => Promise<unknown> };
@@ -274,6 +277,7 @@ export default function App() {
                   snapshot={data.snapshot}
                   exercises={data.exercises}
                   onDetail={setDetail}
+                  onImport={() => setModal({ type: "import" })}
                 />
               ) : (
                 <Weight
@@ -330,6 +334,8 @@ export default function App() {
                 ? ListPlus
                 : modal.type === "weight"
                   ? Scale
+                  : modal.type === "import"
+                    ? FileUp
                   : modal.existing
                     ? Pencil
                     : Dumbbell
@@ -341,6 +347,8 @@ export default function App() {
                 ? "Eigene Übung"
                 : modal.type === "weight"
                   ? "Gewicht eintragen"
+                  : modal.type === "import"
+                    ? "FitNotes-Import"
                   : modal.existing
                     ? "Satz bearbeiten"
                     : "Satz eintragen"
@@ -368,6 +376,18 @@ export default function App() {
                   exercise = await api.addExercise(name, group);
                 });
                 if (exercise) await openSet(exercise, modal.day);
+              }}
+            />
+          ) : modal.type === "import" ? (
+            <FitNotesImport
+              busy={busy}
+              onImport={async (files, clearNutrition) => {
+                await mutate(
+                  () => api.importFitnotes(files, clearNutrition),
+                  "FitNotes-Daten importiert",
+                  () => api.restoreSnapshot(data.snapshot),
+                );
+                close();
               }}
             />
           ) : modal.type === "set" ? (
@@ -936,11 +956,13 @@ function Statistics({
   snapshot,
   exercises,
   onDetail,
+  onImport,
 }: {
   revision: number;
   snapshot: Snapshot;
   exercises: Exercise[];
   onDetail: (exercise: Exercise) => void;
+  onImport: () => void;
 }) {
   const [weeks, setWeeks] = useState(4);
   const state = useResource(
@@ -953,12 +975,20 @@ function Statistics({
       ]),
     [weeks, revision],
   );
+  const importButton = (
+    <Button className="wide secondary" onClick={onImport}>
+      <FileUp size={17} /> Aus FitNotes importieren
+    </Button>
+  );
   if (!snapshot.sets.length)
     return (
-      <div className="empty-state">
-        <Trophy size={45} />
-        <p>Noch keine Trainingsdaten.</p>
-      </div>
+      <>
+        <div className="empty-state">
+          <Trophy size={45} />
+          <p>Noch keine Trainingsdaten.</p>
+        </div>
+        {importButton}
+      </>
     );
   return (
     <>
@@ -980,6 +1010,7 @@ function Statistics({
           onDetail={onDetail}
         />
       )}
+      {importButton}
     </>
   );
 }
@@ -1294,7 +1325,7 @@ function WeightForm({
         <Input
           type="date"
           value={selected}
-          min={`${new Date().getFullYear() - 5}-01-01`}
+          min="2000-01-01"
           max={localDay()}
           onChange={(event) => {
             setSelected(event.target.value);

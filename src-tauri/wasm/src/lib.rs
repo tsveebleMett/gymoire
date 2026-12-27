@@ -88,5 +88,8 @@ exports!(
     delete_food_entry,
     restore_food_entry,
     nutrition_day,
-    set_nutrition_goals
+    set_nutrition_goals,
+    preview_fitnotes,
+    import_fitnotes,
+    restore_snapshot
 );
