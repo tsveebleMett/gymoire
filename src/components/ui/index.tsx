@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -280,6 +281,7 @@ export function Stepper({
   onChange: (value: string) => void;
   min?: number;
 }) {
+  const id = useId();
   const number = Number(value.replace(",", "."));
   const change = (delta: number) =>
     onChange(
@@ -292,8 +294,9 @@ export function Stepper({
       ).replace(".", ","),
     );
   return (
-    <label className="stepper-label">
-      {label}
+    <div className="stepper-label">
+      {/* Must not wrap the buttons: a label activates its first control. */}
+      <label htmlFor={id}>{label}</label>
       <span className="stepper">
         <Button
           type="button"
@@ -303,6 +306,7 @@ export function Stepper({
           −
         </Button>
         <Input
+          id={id}
           inputMode={step < 1 || step === 2.5 ? "decimal" : "numeric"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -316,6 +320,6 @@ export function Stepper({
           +
         </Button>
       </span>
-    </label>
+    </div>
   );
 }

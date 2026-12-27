@@ -53,13 +53,27 @@ commands!(
     weekly_summaries,
     compare_periods,
     sets_per_muscle_group,
-    exercise_by_id
+    exercise_by_id,
+    normalize_barcode,
+    parse_product,
+    find_food,
+    search_foods,
+    save_food,
+    delete_food,
+    add_food_entry,
+    update_food_entry,
+    delete_food_entry,
+    restore_food_entry,
+    nutrition_day,
+    set_nutrition_goals
 );
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
+            #[cfg(target_os = "android")]
+            app.handle().plugin(tauri_plugin_barcode_scanner::init())?;
             // Keep the Flutter documents directory (<package dir>/app_flutter) so
             // existing data stays readable. The package dir is the ancestor named
             // after the identifier; never go above it (outside the sandbox).
@@ -110,7 +124,19 @@ pub fn run() {
             weekly_summaries,
             compare_periods,
             sets_per_muscle_group,
-            exercise_by_id
+            exercise_by_id,
+            normalize_barcode,
+            parse_product,
+            find_food,
+            search_foods,
+            save_food,
+            delete_food,
+            add_food_entry,
+            update_food_entry,
+            delete_food_entry,
+            restore_food_entry,
+            nutrition_day,
+            set_nutrition_goals
         ])
         .run(tauri::generate_context!())
         .expect("error running Gymoire");

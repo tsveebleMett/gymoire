@@ -55,6 +55,28 @@ await page.addInitScript(() => {
   };
 });
 await page.clock.setFixedTime(new Date(2026, 11, 5, 12));
+// Deterministic product database; the test never reaches the real service.
+const productRequests = [];
+let productsOnline = true;
+await context.route("https://world.openfoodfacts.org/**", (route) => {
+  const code = new URL(route.request().url()).pathname.match(/(\d+)\.json$/)?.[1];
+  productRequests.push({ code, headers: route.request().headers() });
+  if (!productsOnline) return route.abort();
+  const reply = (status, json) =>
+    route.fulfill({ status, json, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+  if (code === "4008400402222")
+    return reply(200, { status: 1, product: {
+      product_name_de: "Nuss-Nougat-Creme", brands: "Testmarke",
+      product_quantity_unit: "g", serving_quantity: 15,
+      nutriments: { "energy-kcal_100g": 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 },
+    } });
+  if (code === "96385074")
+    return reply(200, { status: 1, product: {
+      product_name: "Limonade", product_quantity_unit: "ml",
+      nutriments: { "energy-kcal_100g": 42 },
+    } });
+  return reply(404, { status: 0 });
+});
 const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 const report = [];
@@ -64,6 +86,7 @@ const check = (name, condition) => {
 };
 const click = (name) => page.getByRole("button", { name, exact: true }).click();
 const screenshot = async (name) => {
+  await page.locator("#splash").waitFor({ state: "detached" });
   await page.locator(".skeleton").waitFor({ state: "hidden" });
   if (
     !name.includes("toast") &&
@@ -96,18 +119,25 @@ const screenshot = async (name) => {
   }
   await page.screenshot({ path: resolve(output, `${name}.png`) });
 };
+const jimmy = (mood) =>
+  page.locator(`.jimmy[data-mood="${mood}"]`).waitFor();
 const snapshot = () =>
   page.evaluate(async () =>
     (await import("/src/engine/api.ts")).api.snapshot(),
   );
 try {
   await page.goto(process.env.APP_URL || "http://localhost:1420");
+  await page.locator("#splash .emblem").waitFor();
+  await page.locator("#splash").waitFor({ state: "detached" });
+  check("Splash screen leaves on its own", true);
   await page.getByText("Heute noch keine Sätze.", { exact: true }).waitFor();
+  await jimmy("ready");
   check("AudioContext is lazy", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
   await click("Heute");
   check("Active tab is silent", (await page.evaluate(() => window.audioSpy.contexts)) === 0);
   for (const [tab, icon] of [
     ["Kalender", "calendar-days"],
+    ["Ernährung", "utensils"],
     ["Statistik", "trending-up"],
     ["Gewicht", "scale"],
     ["Heute", "dumbbell"],
@@ -149,6 +179,13 @@ try {
   await page
     .getByRole("textbox", { name: "Wiederholungen", exact: true })
     .fill("8");
+  await page.getByText("Gewicht · kg", { exact: true }).tap();
+  check(
+    "Tapping the stepper label focuses the input without changing it",
+    await page
+      .getByRole("textbox", { name: "Gewicht · kg", exact: true })
+      .evaluate((el) => el === document.activeElement && el.value === "60"),
+  );
   await page
     .getByRole("button", { name: "Gewicht · kg erhöhen", exact: true })
     .click();
@@ -176,6 +213,7 @@ try {
   await click("✓ Satz eintragen");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   check("Set saved through browser WASM", (await snapshot()).sets.length === 1);
+  await jimmy("proud");
   await click("Satz wiederholen");
   check(
     "Repeat starts with last weight",
@@ -336,6 +374,108 @@ try {
   await click("Rückgängig");
   await page.getByText("Eintrag wiederhergestellt", { exact: true }).waitFor();
   check("Weight undo persisted", (await snapshot()).bodyWeights.length === 10);
+  // Nutrition: barcode lookup, portions, goals, corrections and offline use.
+  const field = (name) => page.getByRole("textbox", { name, exact: true });
+  const dialogClosed = () => page.getByRole("dialog").waitFor({ state: "hidden" });
+  const lookup = async (code) => {
+    await field("Barcode-Nummer").fill(code);
+    await click("Suchen");
+  };
+  const nutrition = () => page.evaluate(async () =>
+    (await import("/src/engine/api.ts")).api.nutritionDay("2026-12-05"));
+  await click("Ernährung");
+  await page.getByRole("heading", { name: "Frühstück", exact: true }).waitFor();
+  await screenshot("11-ernaehrung-leer");
+  await click("Frühstück: Lebensmittel hinzufügen");
+  check("Browser offers manual barcode entry instead of the camera",
+    (await page.getByRole("button", { name: "Barcode scannen" }).count()) === 0);
+  await lookup("4008400402223");
+  await page.getByText(/kein gültiger Produkt-Barcode/).waitFor();
+  check("Wrong check digit is rejected without a request", productRequests.length === 0);
+  await lookup("4008400402222");
+  await page.getByRole("heading", { name: "Nuss-Nougat-Creme" }).waitFor();
+  check("Product request identifies the app",
+    /^Gymoire\//.test(productRequests.at(-1).headers["x-user-agent"]));
+  check("Amount starts with one serving", (await field("Menge · g").inputValue()) === "15");
+  check("Portion shows calories", /81\s*kcal/.test(await page.locator(".portion").innerText()));
+  await screenshot("12-menge");
+  await field("Menge · g").fill("0");
+  check("Zero amount cannot be saved", await page.getByRole("button", { name: "✓ Eintragen" }).isDisabled());
+  await field("Menge · g").fill("50");
+  await click("✓ Eintragen");
+  await dialogClosed();
+  check("Food entry persisted with its amount",
+    Math.abs((await nutrition()).meals[0].totals.kcal - 269.5) < 1e-6);
+  await click("Tagesziele festlegen");
+  await field("Kalorien · kcal").fill("2200");
+  await field("Eiweiß · g").fill("150");
+  await screenshot("13-tagesziele");
+  await click("✓ Speichern");
+  await dialogClosed();
+  await page.getByText("/ 2.200 kcal").waitFor();
+  // Incomplete database record: missing values must be supplied by the user.
+  await click("Snacks: Lebensmittel hinzufügen");
+  await lookup("96385074");
+  await page.getByText(/fehlen Angaben/).waitFor();
+  check("Missing nutrients stay empty instead of zero",
+    (await field("Kalorien · kcal").inputValue()) === "42" &&
+      (await field("Fett · g").inputValue()) === "" &&
+      (await page.getByRole("button", { name: "✓ Speichern und weiter" }).isDisabled()));
+  await field("Eiweiß · g").fill("0");
+  await field("Kohlenhydrate · g").fill("10,6");
+  await field("Fett · g").fill("0");
+  await screenshot("14-naehrwerte");
+  await click("✓ Speichern und weiter");
+  await field("Menge · ml").fill("330");
+  await click("✓ Eintragen");
+  await dialogClosed();
+  // Unknown product, then the same barcode without a network connection.
+  await click("Mittagessen: Lebensmittel hinzufügen");
+  await lookup("4000000000006");
+  await page.getByText(/noch nicht in der Datenbank/).waitFor();
+  await field("Name").fill("Eintopf");
+  await field("Kalorien · kcal").fill("80");
+  await field("Eiweiß · g").fill("5");
+  await field("Kohlenhydrate · g").fill("9");
+  await field("Fett · g").fill("2,5");
+  await click("✓ Speichern und weiter");
+  await click("✓ Eintragen");
+  await dialogClosed();
+  productsOnline = false;
+  await click("Abendessen: Lebensmittel hinzufügen");
+  await lookup("4000000000006");
+  await page.getByRole("heading", { name: "Eintopf" }).waitFor();
+  check("Known barcode works offline", true);
+  await click("Schließen");
+  await click("Abendessen: Lebensmittel hinzufügen");
+  await lookup("5000112546415");
+  await page.getByText(/konnte nicht abgerufen werden/).waitFor();
+  check("Offline lookup offers manual entry",
+    await page.getByRole("button", { name: "Werte selbst eintragen" }).isVisible());
+  await click("Schließen");
+  await screenshot("15-ernaehrung");
+  const entry = page.locator(".food-tile").filter({ hasText: "Nuss-Nougat-Creme" });
+  await entry.click();
+  await click("Abendessen");
+  await click("✓ Speichern");
+  await dialogClosed();
+  check("Entry moves to another meal",
+    (await nutrition()).meals[2].entries.length === 1);
+  await entry.click();
+  await click("Eintrag löschen");
+  await dialogClosed();
+  check("Food entry delete persisted", (await nutrition()).meals[2].entries.length === 0);
+  await click("Rückgängig");
+  await page.getByText("Eintrag wiederhergestellt", { exact: true }).waitFor();
+  check("Food entry undo persisted", (await nutrition()).meals[2].entries.length === 1);
+  await click("Vorheriger Tag");
+  await page.getByRole("heading", { name: /4\. Dezember/ }).waitFor();
+  check("Other days have their own food log",
+    (await page.locator(".food-tile").count()) === 0);
+  await click("Abendessen: Lebensmittel hinzufügen");
+  await page.locator(".food-tile").first().waitFor();
+  await screenshot("16-lebensmittelsuche");
+  await click("Schließen");
   await page.reload();
   await page.getByRole("heading", { name: "Training", exact: true }).waitFor();
   check("Storage survives reload", (await snapshot()).sets.length > 100);
@@ -352,6 +492,23 @@ try {
             return rect.width >= 44 && rect.height >= 44;
           }),
       ),
+    );
+    check(
+      `Navigation labels fit at ${width}px`,
+      await page.evaluate(() =>
+        [...document.querySelectorAll(".bottom-bar .quest-button")].every(
+          (el) => el.scrollWidth <= el.clientWidth,
+        ),
+      ),
+    );
+    await click("Ernährung");
+    await page.getByRole("heading", { name: "Frühstück", exact: true }).waitFor();
+    check(
+      `Nutrition does not overflow at ${width}px`,
+      await page.evaluate(() => {
+        const el = document.querySelector(".scroll-content");
+        return document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth;
+      }),
     );
   }
   await page.setViewportSize({ width: 390, height: 844 });

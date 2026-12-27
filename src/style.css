@@ -15,8 +15,12 @@
   font-synthesis: none;
   --gold: #c49a48;
   --ink: #382819;
-  --muted: #715334;
-  --texture-paper: url("./assets/textures/parchment.svg");
+  --muted: #6c4d2f;
+  --texture-paper: url("./assets/textures/parchment.webp");
+  --texture-leather: url("./assets/textures/leather.webp");
+  --texture-medallion: url("./assets/textures/medallion-frame.webp");
+  --texture-plaque: url("./assets/textures/title-plaque.webp");
+  --texture-button: url("./assets/textures/button-crimson.webp");
   --paper-light: #e8c88a;
   --paper-dark: #c99a55;
 }
@@ -132,54 +136,48 @@ small,
   height: 68px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 3px solid #8e7947;
-  background: radial-gradient(
-    circle,
-    #1e3540 20%,
-    #101c24 67%,
-    #756745 70%,
-    #1b201c 76%
-  );
+  background: var(--texture-medallion) center / cover no-repeat;
   box-shadow:
-    inset 0 0 0 2px #161d1b,
-    0 2px 5px #000;
+    0 3px 8px #000d,
+    0 0 0 1px #2b2112;
 }
 .medallion svg {
   width: 36px;
   height: 36px;
   color: #e8c070;
-  filter: drop-shadow(0 2px 2px #000b);
+  filter: drop-shadow(0 2px 3px #000e);
 }
 .title-bar {
   flex: 1;
-  background: linear-gradient(180deg, #121a1c, #29312d 55%, #111918);
-  padding: 9px 10px 8px;
-  border: 1px solid #635e43;
-  box-shadow:
-    inset 0 1px #9a8b5a55,
-    0 2px 3px #000;
+  background: linear-gradient(180deg, #162022, #242d2a 55%, #121a1a);
+  padding: 5px 10px 4px;
+  border: 7px solid transparent;
+  border-image: var(--texture-plaque) 36 fill / 7px / 0 stretch;
+  box-shadow: 0 3px 7px #000c;
   min-width: 0;
 }
 .title-bar h1 {
   font-size: 25px;
-  color: #edd395;
-  text-shadow: 1px 2px #000;
+  color: #f2d99b;
+  text-shadow: 0 2px 3px #000e;
   overflow-wrap: anywhere;
   font-weight: 600;
+  letter-spacing: 0.2px;
 }
 .close-button {
   width: 44px;
   height: 44px;
   flex-shrink: 0;
-  border: 2px solid #ab8a40;
+  border: 4px solid transparent;
+  border-image: var(--texture-button) 26 fill / 4px / 0 stretch;
   background: linear-gradient(#8b3024, #4d1111);
-  box-shadow:
-    inset 0 0 0 2px #2b1410,
-    inset 0 4px 5px #db5e3b55,
-    0 2px 3px #000;
-  color: #f0d477;
-  font-size: 35px;
+  box-shadow: 0 2px 5px #000c;
+  color: #f3d789;
+  text-shadow: 0 1px 2px #1a0806;
+  font-size: 32px;
   line-height: 1;
+  display: grid;
+  place-items: center;
 }
 /* Worn leather cover showing above, below and right of the right-hand page. */
 .book-cover {
@@ -187,36 +185,50 @@ small,
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 9px 10px 9px 0;
+  padding: 10px 11px 10px 0;
   border-radius: 0 10px 10px 0;
   background:
-    radial-gradient(ellipse 140% 100% at 40% 50%, transparent 55%, #0d0402cc),
-    url("./assets/textures/leather.svg") 0 0 / 100% 100%;
+    radial-gradient(ellipse 140% 100% at 40% 50%, transparent 52%, #0c0402bf),
+    var(--texture-leather) center / cover no-repeat;
   box-shadow:
-    inset 0 2px 1px #a0533344,
-    inset -2px 0 2px #00000099,
-    inset 0 -2px 2px #00000099,
-    0 3px 8px #000;
+    inset 0 2px 2px #b66c4448,
+    inset -2px 0 3px #000000b3,
+    inset 0 -2px 3px #000000b3,
+    0 4px 12px #000e;
+}
+/* Traces the ragged clip-path silhouette with a delicate parchment-edge outline and contact shadow onto the leather cover. */
+.page-wrap {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  filter:
+    drop-shadow(0 0 1.25px #f5dda6cc)
+    drop-shadow(1px 2px 5px #000000f0);
 }
 .page {
   min-height: 0;
   flex: 1;
   position: relative;
   overflow: hidden;
-  border: 1px solid #151c17;
-  /* Ragged, worn page edge. */
+  border: 0;
+  /* Organic, asymmetric worn parchment page edge (calm binding side, natural nicks & frayed outer corners). */
   clip-path: polygon(
-    0 0.6%, 5% 0.2%, 9% 0.7%, 14% 0.1%, 19% 0.5%, 24% 0.9%, 28% 0.3%, 34% 0.6%,
-    39% 0, 45% 0.5%, 50% 0.2%, 56% 0.8%, 61% 0.3%, 67% 0.6%, 72% 0.1%, 78% 0.5%,
-    83% 0.2%, 88% 0.8%, 93% 0.3%, 97% 0.6%, 100% 1%,
-    99.2% 6%, 100% 11%, 99.4% 17%, 99.9% 23%, 98.9% 29%, 99.8% 35%, 99.3% 41%,
-    100% 47%, 99.1% 53%, 99.8% 59%, 99.4% 65%, 100% 71%, 98.8% 77%, 99.7% 83%,
-    99.2% 89%, 99.9% 95%, 99.4% 99.2%,
-    95% 99.7%, 90% 99.1%, 85% 99.8%, 79% 99.3%, 74% 100%, 68% 99.4%, 63% 99.8%,
-    57% 99.2%, 52% 99.9%, 46% 99.4%, 41% 99.8%, 35% 99.1%, 30% 99.7%, 24% 99.3%,
-    19% 100%, 13% 99.4%, 8% 99.8%, 3% 99.3%, 0 99.6%,
-    0.6% 93%, 0.1% 86%, 0.7% 79%, 0.2% 71%, 0.5% 63%, 0 55%, 0.6% 47%, 0.2% 39%,
-    0.7% 31%, 0.1% 23%, 0.5% 15%, 0 8%
+    /* Top edge: left binding -> worn outer top-right corner */
+    0 0.25%, 3.5% 0.1%, 8% 0.35%, 14.5% 0.2%, 18% 0.45%, 22.5% 0.3%,
+    25.2% 0.95%, 26.8% 1.35%, 28.4% 0.55%, 33% 0.35%, 41% 0.15%, 47.5% 0.4%,
+    52% 0.2%, 59.5% 0.55%, 64% 0.3%, 67.5% 0.8%, 70.2% 1.1%, 72% 0.45%,
+    77% 0.2%, 84% 0.5%, 89.5% 0.35%, 93.5% 0.85%, 96.5% 0.65%, 98.8% 1.15%, 100% 1.75%,
+    /* Right outer edge */
+    99.7% 7%, 99.9% 14%, 99.3% 21%, 99.8% 28%, 99.1% 33%, 99.7% 39%,
+    99.9% 49%, 99.4% 56%, 99.8% 65%, 99.0% 72%, 99.6% 79%, 99.2% 88%, 99.7% 95%, 99.1% 98.6%,
+    /* Bottom edge: worn outer bottom-right corner -> left binding */
+    97.4% 99.2%, 94% 99.0%, 91.2% 99.65%, 86.5% 99.85%, 81% 99.45%, 76.5% 99.7%,
+    72% 99.1%, 69.5% 98.75%, 67.8% 99.4%, 61% 99.8%, 54.5% 99.55%, 49% 99.9%,
+    42.5% 99.45%, 38.8% 98.85%, 36.8% 99.35%, 31% 99.7%, 23.5% 99.5%, 17% 99.85%,
+    11.5% 99.6%, 6.5% 99.8%, 2.5% 99.55%, 0 99.75%,
+    /* Left binding edge: mostly straight with subtle paper wear */
+    0.25% 92%, 0.05% 82%, 0.3% 71%, 0.1% 58%, 0.25% 44%, 0.05% 29%, 0.2% 14%
   );
 }
 .parchment {
@@ -225,24 +237,26 @@ small,
     /* Single right-hand page: binding shadow on the left edge only. */
     linear-gradient(
       90deg,
-      #4a2a1270,
-      #6b3d1a38 3%,
-      #fff0c42e 9%,
-      transparent 22%,
-      transparent 88%,
-      #633b1740
+      #3b1f0b75,
+      #5c31122e 3.5%,
+      #fff4d224 9%,
+      transparent 20%,
+      transparent 90%,
+      #502c0f30
     ),
-    /* Aged, darkened corners and edges. */
-    radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, #5a300f55 85%, #3a1d0899),
-    radial-gradient(ellipse at 10% 12%, #8d562b40, transparent 30%),
-    radial-gradient(ellipse at 87% 68%, #8953213a, transparent 25%),
-    radial-gradient(ellipse at 30% 92%, #7a45183a, transparent 28%),
-    linear-gradient(160deg, #e8c88a33, #b9874440), var(--texture-paper);
-  background-size: 100% 100%;
+    /* Subtle edge vignette to ground the parchment while keeping edges distinct from the dark leather cover. */
+    radial-gradient(
+      ellipse 128% 98% at 50% 46%,
+      transparent 68%,
+      #6a3b142c 90%,
+      #4a24094a
+    ),
+    var(--texture-paper);
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center;
   box-shadow:
-    inset 0 0 28px 8px #5a2f0f88,
-    inset 0 0 8px 2px #3a1c08cc,
-    inset 0 0 2px 1px #1e0e04;
+    inset 0 0 18px 4px #5b321144,
+    inset 0 0 3px 1px #e7c98f66;
 }
 .scroll-area {
   height: 100%;
@@ -308,31 +322,29 @@ small,
 }
 .bottom-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
   padding: 9px 1px 2px;
   flex-shrink: 0;
 }
 .quest-button {
   min-height: 44px;
-  padding: 9px 14px;
-  border: 1px solid #bf9a50;
+  padding: 6px 12px;
+  border: 5px solid transparent;
+  border-image: var(--texture-button) 26 fill / 5px / 0 stretch;
   outline-offset: 2px;
   border-radius: 1px;
-  color: #f3d795;
+  color: #f4da9c;
   background: linear-gradient(
     180deg,
-    #923c2b 0%,
-    #6f221b 14%,
-    #571b18 50%,
-    #661f19 86%,
-    #321411 100%
+    #8c3424 0%,
+    #681f18 16%,
+    #521815 50%,
+    #5e1c17 86%,
+    #30120f 100%
   );
-  box-shadow:
-    inset 0 0 0 2px #301a12,
-    inset 0 3px 3px #d0773c88,
-    0 2px 3px #30201355;
-  text-shadow: 1px 1px #24100a;
+  box-shadow: 0 2px 5px #22130880;
+  text-shadow: 0 1px 2px #1c0a06;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -340,40 +352,41 @@ small,
   font-size: 17px;
   font-weight: 600;
   line-height: 1.1;
+  transition: filter 120ms ease, transform 80ms ease;
 }
 .quest-button:active {
-  filter: brightness(1.2);
+  filter: brightness(1.18);
   transform: translateY(1px);
 }
 .quest-button[aria-pressed="true"],
 .quest-button[aria-current="page"] {
-  border-color: #f5d485;
-  background: linear-gradient(#ae5031, #7a2c20 50%, #8f3422);
+  filter: brightness(1.22) saturate(1.14);
   box-shadow:
-    inset 0 0 0 1px #402115,
-    inset 0 0 9px #f0ad5b66,
-    0 0 5px #cf983777;
-  color: #ffe9ac;
+    0 0 8px #d79e3e88,
+    0 2px 5px #1a0d05aa;
+  color: #fff0be;
 }
 .bottom-bar .quest-button {
-  font-size: 14px;
+  font-size: 13px;
   min-width: 0;
   flex-direction: column;
-  gap: 5px;
-  padding: 9px 2px 7px;
+  gap: 4px;
+  padding: 6px 0 5px;
   min-height: 61px;
 }
 .bottom-bar .quest-button svg {
-  filter: drop-shadow(0 1px #000);
+  filter: drop-shadow(0 1px 2px #000c);
 }
 .quest-button.secondary {
-  background: linear-gradient(#79603b22, #71451e33);
-  color: #58361e;
-  text-shadow: 0 1px #ffedba66;
+  border: 1px solid #967340;
+  border-image: none;
+  padding: 9px 14px;
+  background: linear-gradient(#8a673924, #6d431d36);
+  color: #4f2f19;
+  text-shadow: 0 1px #ffefca77;
   box-shadow:
-    inset 0 0 0 1px #ead09b88,
-    0 1px 2px #7f572b44;
-  border-color: #967340;
+    inset 0 0 0 1px #f0d7a388,
+    0 1px 2px #6e482044;
 }
 .page-heading {
   font-size: 30px;
@@ -381,11 +394,11 @@ small,
   letter-spacing: -0.3px;
 }
 .card {
-  border: 1px solid #99744088;
-  background: linear-gradient(115deg, #fff1bc29, #b7863d0a);
+  border: 1px solid #8f693899;
+  background: linear-gradient(145deg, #fff5d438, #ad7b3512);
   box-shadow:
-    inset 0 0 0 2px #f8dca822,
-    0 2px 3px #7f4e2017;
+    inset 0 0 0 2px #f8dca829,
+    0 2px 4px #6b3f161c;
   padding: 15px 13px;
   margin: 15px 0;
   position: relative;
@@ -409,6 +422,41 @@ small,
   height: 5px;
   border-bottom: 1px solid #997440;
   border-right: 1px solid #997440;
+}
+.jimmy {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 2px 0 16px;
+}
+.jimmy img {
+  width: 90px;
+  height: 96px;
+  flex-shrink: 0;
+}
+.jimmy p {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 11px 13px;
+  background: #f3dfae;
+  border: 1px solid #8f6938;
+  border-radius: 9px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.jimmy p:before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border: solid #8f6938;
+  border-width: 0 0 1px 1px;
+  transform: rotate(45deg);
 }
 .section-label {
   font-size: 12px;
@@ -518,6 +566,16 @@ small,
   font-weight: 650;
   flex: 1;
 }
+.exercise-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow:
+    0 2px 4px #2b180888,
+    0 0 0 1px #4c351c;
+}
 .muscle-seal {
   width: 34px;
   height: 36px;
@@ -594,7 +652,7 @@ small,
   width: 58px;
 }
 .dialog .title-bar {
-  padding: 7px 9px;
+  padding: 4px 9px;
 }
 .dialog .title-bar h1 {
   font-size: 23px;
@@ -749,15 +807,14 @@ small,
   transform: translateX(-50%);
   width: min(calc(100% - 24px), 430px);
   background: linear-gradient(130deg, #28312a, #111b19);
-  border: 1px solid #b59b59;
-  box-shadow:
-    inset 0 0 0 2px #49432b,
-    0 4px 20px #0009;
-  color: #efdbab;
+  border: 6px solid transparent;
+  border-image: var(--texture-plaque) 36 fill / 6px / 0 stretch;
+  box-shadow: 0 6px 22px #000c;
+  color: #f2deae;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 8px 10px 14px;
+  padding: 6px 6px 6px 11px;
   font-size: 17px;
 }
 .toast > span {
@@ -1043,6 +1100,143 @@ small,
 .portrait-warning {
   display: none;
 }
+.food-tile {
+  border: 0;
+  border-bottom: 1px solid #a5814b66;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 1px;
+}
+.food-tile > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.food-tile strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.food-tile small {
+  display: block;
+  color: #795839;
+  margin-top: 3px;
+}
+.food-tile b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.food-tile + .quest-button {
+  margin-top: 13px;
+}
+.meal-heading {
+  margin-top: 0;
+}
+.day-heading {
+  text-align: center;
+}
+.macro-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 9px;
+  margin: 12px 0;
+  font-size: 16px;
+}
+.goal-bar {
+  width: 100%;
+  height: 10px;
+  border: 1px solid #99733d66;
+  background: #8b652320;
+  box-shadow: inset 0 1px 2px #6e4b3033;
+}
+.goal-bar i {
+  display: block;
+  height: 100%;
+  background: #68412a;
+}
+.meal-grid,
+.nutrient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 8px 0 14px;
+}
+.nutrient-grid {
+  gap: 14px 10px;
+  align-items: end;
+}
+.meal-grid .quest-button[aria-pressed="true"] {
+  background: linear-gradient(#86542d, #5c3722);
+  color: #f9ddab;
+  text-shadow: none;
+  filter: none;
+}
+.picker-results + .quest-button {
+  margin-top: 14px;
+}
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.food-label {
+  display: block;
+}
+.portion strong {
+  font-size: 19px;
+}
+.portion span {
+  font-size: 13px;
+}
+.barcode-form {
+  display: flex;
+  gap: 7px;
+  margin: 12px 0;
+}
+.barcode-form .quest-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+/* The camera preview sits behind the web view while scanning. */
+html.scanning,
+html.scanning body {
+  background: transparent !important;
+}
+html.scanning .app,
+html.scanning .dialog-backdrop,
+html.scanning .toast {
+  visibility: hidden;
+}
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  color: #f2d99b;
+}
+.scanner p {
+  background: #000b;
+  padding: 8px 14px;
+}
+.scanner-frame {
+  width: min(82vw, 340px);
+  height: 170px;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 1px #000a;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -1110,7 +1304,7 @@ small,
     gap: 3px;
   }
   .bottom-bar .quest-button {
-    font-size: 13px;
+    font-size: 12px;
   }
   .title-bar h1 {
     font-size: 23px;

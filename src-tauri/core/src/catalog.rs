@@ -53,7 +53,7 @@ pub fn catalog() -> Vec<Exercise> {
     .collect()
 }
 
-fn normalize(value: &str) -> String {
+pub(crate) fn normalize(value: &str) -> String {
     let mut result = String::new();
     for c in value.to_lowercase().chars() {
         match c {

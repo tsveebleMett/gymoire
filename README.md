@@ -1,6 +1,6 @@
 # Gymoire
 
-Gymoire is an offline, portrait-first training and body-weight journal built with Tauri 2, React, TypeScript and Rust. Its German interface resembles an old quest book, using original procedural artwork and a locally bundled OFL font.
+Gymoire is a local, portrait-first training, nutrition and body-weight journal built with Tauri 2, React, TypeScript and Rust. Its German interface resembles an old quest book, using original procedural artwork and a locally bundled OFL font.
 
 ## Features
 
@@ -9,11 +9,13 @@ Gymoire is an offline, portrait-first training and body-weight journal built wit
 - **Exercises:** search, muscle filters, recent exercises and custom exercises.
 - **Sets:** weight/repetition steppers, repeat from last values, edit, delete and undo; 0 kg denotes bodyweight.
 - **Statistics:** 4/12-week period comparison, weekly training bars, muscle-group totals, records and exercise details with timeline and every session.
+- **Nutrition:** food log per meal with calories, protein, carbohydrates and fat; barcode scanner on Android, barcode number entry elsewhere, custom foods, corrections and daily goals.
 - **Weight:** dated input, history, chart, edit and delete with undo.
 
 The mobile layout targets 360–430 px portrait widths with safe-area support.
-Landscape shows a rotation instruction. No mascot, remote fonts, image generation
-or proprietary game assets are used. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Landscape shows a rotation instruction. The mascot Jimmy, a horned kettlebell,
+comments the training day and appears on the splash screen and Android launcher.
+No remote fonts, image generation or proprietary game assets are used. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Development
 
@@ -33,10 +35,14 @@ cargo test --manifest-path src-tauri/Cargo.toml --workspace
 cargo check --manifest-path src-tauri/Cargo.toml --workspace
 npm run typecheck
 npm run build
-node --test scripts/orientation.test.mjs
+npm test
 ```
 
 Native storage is `gymoire.json`, compatible with version 1 of the Flutter format. Data is local and is not synchronized.
+
+Looking up a barcode that is not stored locally sends only that barcode and the
+app name and version to [Open Food Facts](https://world.openfoodfacts.org).
+Everything else works offline.
 
 ### Browser smoke test and screenshots
 
@@ -53,8 +59,12 @@ node scripts/ui-smoke.mjs
 
 `APP_URL` defaults to `http://localhost:1420`. The test covers CRUD and undo,
 repeat defaults, custom exercises, records, past-day entry, statistics, weight,
-reload persistence, 360/390/430 px overflow, the custom scrollbar and the
+nutrition with a mocked product database, reload persistence, 360/390/430 px overflow, the custom scrollbar and the
 landscape guard. Screenshots default to `ui-screens/`.
+
+Android launcher icon and splash theme are versioned in `src-tauri/icons/android`
+and copied into the generated project before dev/build (`npm run android:icons`
+runs it by hand).
 
 Android orientation is patched in the generated Tauri manifest before dev/build;
 iOS orientation is declared in `src-tauri/Info.ios.plist`. Real-device native

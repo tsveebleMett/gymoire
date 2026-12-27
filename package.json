@@ -7,12 +7,14 @@
     "build:wasm": "node scripts/ensure-wasm.mjs --force",
     "ensure:wasm": "node scripts/ensure-wasm.mjs",
     "orientation": "node scripts/apply-orientation.mjs",
+    "android:icons": "node scripts/android-icons.mjs",
     "predev": "npm run ensure:wasm",
     "dev": "vite",
     "prebuild": "npm run ensure:wasm",
     "build": "tsc --noEmit && vite build",
     "pretypecheck": "npm run ensure:wasm",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test scripts/*.test.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
@@ -25,6 +27,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-barcode-scanner": "2.5.3",
     "lucide-react": "0.460.0",
     "react": "18.3.1",
     "react-dom": "18.3.1"

@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <title>Sigil of Barbellzebub</title>
+  <style>
+    .ink { stroke: var(--sigil-ink, #3b2412); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink-fill { fill: var(--sigil-ink, #3b2412); stroke: none; }
+    .bg-fill { fill: var(--sigil-bg, #f4e6c6); stroke: var(--sigil-ink, #3b2412); stroke-linecap: round; stroke-linejoin: round; }
+    .gold { stroke: var(--sigil-accent, #c69844); fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .gold-fill { fill: var(--sigil-accent, #c69844); stroke: none; }
+  </style>
+
+  <!-- Outer concentric summoning rings -->
+  <circle class="ink" cx="256" cy="256" r="218" stroke-width="5.2" />
+  <circle class="ink" cx="256" cy="256" r="206" stroke-width="3.6" />
+  <circle class="ink" cx="256" cy="256" r="172" stroke-width="3.6" />
+
+  <!-- Ring band markings (radius 172..206, centerline 189) -->
+  <!-- Top cardinal (0°): radial line + circle -->
+  <line class="ink" x1="256" y1="50" x2="256" y2="84" stroke-width="3.4" />
+  <circle class="bg-fill" cx="256" cy="67" r="8.5" stroke-width="3.4" />
+
+  <!-- Right (90°), Bottom (180°), Left (270°) cardinals: radial line + crossbar -->
+  <g transform="rotate(90 256 256)">
+    <line class="ink" x1="256" y1="50" x2="256" y2="84" stroke-width="3.4" />
+    <line class="ink" x1="246" y1="67" x2="266" y2="67" stroke-width="3.2" />
+  </g>
+  <g transform="rotate(180 256 256)">
+    <line class="ink" x1="256" y1="50" x2="256" y2="84" stroke-width="3.4" />
+    <line class="ink" x1="246" y1="67" x2="266" y2="67" stroke-width="3.2" />
+  </g>
+  <g transform="rotate(270 256 256)">
+    <line class="ink" x1="256" y1="50" x2="256" y2="84" stroke-width="3.4" />
+    <line class="ink" x1="246" y1="67" x2="266" y2="67" stroke-width="3.2" />
+  </g>
+
+  <!-- Intercardinal markers (45°, 135°, 225°, 315°): radial ink line + flanking ink dots -->
+  <g id="intercardinal">
+    <g transform="rotate(45 256 256)">
+      <line class="ink" x1="256" y1="54" x2="256" y2="80" stroke-width="3.4" />
+      <circle class="ink-fill" cx="244" cy="67" r="2.6" />
+      <circle class="ink-fill" cx="268" cy="67" r="2.6" />
+    </g>
+    <g transform="rotate(135 256 256)">
+      <line class="ink" x1="256" y1="54" x2="256" y2="80" stroke-width="3.4" />
+      <circle class="ink-fill" cx="244" cy="67" r="2.6" />
+      <circle class="ink-fill" cx="268" cy="67" r="2.6" />
+    </g>
+    <g transform="rotate(225 256 256)">
+      <line class="ink" x1="256" y1="54" x2="256" y2="80" stroke-width="3.4" />
+      <circle class="ink-fill" cx="244" cy="67" r="2.6" />
+      <circle class="ink-fill" cx="268" cy="67" r="2.6" />
+    </g>
+    <g transform="rotate(315 256 256)">
+      <line class="ink" x1="256" y1="54" x2="256" y2="80" stroke-width="3.4" />
+      <circle class="ink-fill" cx="244" cy="67" r="2.6" />
+      <circle class="ink-fill" cx="268" cy="67" r="2.6" />
+    </g>
+  </g>
+
+  <!-- Symmetrical octant gold dots, radial ticks and curved arcs (mirrored across all 4 quadrants) -->
+  <g id="ring-octants">
+    <!-- Quadrant 0°..90° -->
+    <g transform="rotate(0 256 256)">
+      <!-- Near 0° clockwise -->
+      <circle class="gold-fill" cx="277" cy="68" r="2.4" />
+      <circle class="gold-fill" cx="288" cy="70" r="2.4" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(13 256 256)" />
+      <path class="gold" d="M 310 75 A 189 189 0 0 1 339 86" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(29.5 256 256)" />
+      <path class="gold" d="M 358 98 A 189 189 0 0 1 372 108" stroke-width="3.2" />
+      <!-- Near 90° counter-clockwise -->
+      <path class="gold" d="M 404 140 A 189 189 0 0 1 414 154" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(60.5 256 256)" />
+      <path class="gold" d="M 426 173 A 189 189 0 0 1 437 202" stroke-width="3.2" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(77 256 256)" />
+      <circle class="gold-fill" cx="442" cy="224" r="2.4" />
+      <circle class="gold-fill" cx="444" cy="235" r="2.4" />
+    </g>
+    <!-- Quadrant 90°..180° -->
+    <g transform="rotate(90 256 256)">
+      <circle class="gold-fill" cx="277" cy="68" r="2.4" />
+      <circle class="gold-fill" cx="288" cy="70" r="2.4" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(13 256 256)" />
+      <path class="gold" d="M 310 75 A 189 189 0 0 1 339 86" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(29.5 256 256)" />
+      <path class="gold" d="M 358 98 A 189 189 0 0 1 372 108" stroke-width="3.2" />
+      <path class="gold" d="M 404 140 A 189 189 0 0 1 414 154" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(60.5 256 256)" />
+      <path class="gold" d="M 426 173 A 189 189 0 0 1 437 202" stroke-width="3.2" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(77 256 256)" />
+      <circle class="gold-fill" cx="442" cy="224" r="2.4" />
+      <circle class="gold-fill" cx="444" cy="235" r="2.4" />
+    </g>
+    <!-- Quadrant 180°..270° -->
+    <g transform="rotate(180 256 256)">
+      <circle class="gold-fill" cx="277" cy="68" r="2.4" />
+      <circle class="gold-fill" cx="288" cy="70" r="2.4" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(13 256 256)" />
+      <path class="gold" d="M 310 75 A 189 189 0 0 1 339 86" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(29.5 256 256)" />
+      <path class="gold" d="M 358 98 A 189 189 0 0 1 372 108" stroke-width="3.2" />
+      <path class="gold" d="M 404 140 A 189 189 0 0 1 414 154" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(60.5 256 256)" />
+      <path class="gold" d="M 426 173 A 189 189 0 0 1 437 202" stroke-width="3.2" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(77 256 256)" />
+      <circle class="gold-fill" cx="442" cy="224" r="2.4" />
+      <circle class="gold-fill" cx="444" cy="235" r="2.4" />
+    </g>
+    <!-- Quadrant 270°..360° -->
+    <g transform="rotate(270 256 256)">
+      <circle class="gold-fill" cx="277" cy="68" r="2.4" />
+      <circle class="gold-fill" cx="288" cy="70" r="2.4" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(13 256 256)" />
+      <path class="gold" d="M 310 75 A 189 189 0 0 1 339 86" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(29.5 256 256)" />
+      <path class="gold" d="M 358 98 A 189 189 0 0 1 372 108" stroke-width="3.2" />
+      <path class="gold" d="M 404 140 A 189 189 0 0 1 414 154" stroke-width="3.2" />
+      <line class="ink" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(60.5 256 256)" />
+      <path class="gold" d="M 426 173 A 189 189 0 0 1 437 202" stroke-width="3.2" />
+      <line class="gold" x1="256" y1="58" x2="256" y2="76" stroke-width="2.8" transform="rotate(77 256 256)" />
+      <circle class="gold-fill" cx="442" cy="224" r="2.4" />
+      <circle class="gold-fill" cx="444" cy="235" r="2.4" />
+    </g>
+  </g>
+
+  <!-- Four diagonal Goetia staves (45°, 135°, 225°, 315°) -->
+  <g id="diagonal-staves">
+    <!-- Top-Left stave -->
+    <g>
+      <line class="ink" x1="158" y1="164" x2="206" y2="212" stroke-width="3.6" />
+      <circle class="bg-fill" cx="151" cy="157" r="7.5" stroke-width="3.6" />
+      <line class="ink" x1="155" y1="181" x2="175" y2="161" stroke-width="3.4" />
+      <line class="ink" x1="162" y1="188" x2="182" y2="168" stroke-width="3.4" />
+      <line class="ink" x1="196" y1="217" x2="211" y2="202" stroke-width="3.4" />
+    </g>
+    <!-- Top-Right stave -->
+    <g transform="translate(512 0) scale(-1 1)">
+      <line class="ink" x1="158" y1="164" x2="206" y2="212" stroke-width="3.6" />
+      <circle class="bg-fill" cx="151" cy="157" r="7.5" stroke-width="3.6" />
+      <line class="ink" x1="155" y1="181" x2="175" y2="161" stroke-width="3.4" />
+      <line class="ink" x1="162" y1="188" x2="182" y2="168" stroke-width="3.4" />
+      <line class="ink" x1="196" y1="217" x2="211" y2="202" stroke-width="3.4" />
+    </g>
+    <!-- Bottom-Left stave -->
+    <g transform="translate(0 512) scale(1 -1)">
+      <line class="ink" x1="158" y1="164" x2="206" y2="212" stroke-width="3.6" />
+      <circle class="bg-fill" cx="151" cy="157" r="7.5" stroke-width="3.6" />
+      <line class="ink" x1="155" y1="181" x2="175" y2="161" stroke-width="3.4" />
+      <line class="ink" x1="162" y1="188" x2="182" y2="168" stroke-width="3.4" />
+      <line class="ink" x1="196" y1="217" x2="211" y2="202" stroke-width="3.4" />
+    </g>
+    <!-- Bottom-Right stave -->
+    <g transform="translate(512 512) scale(-1 -1)">
+      <line class="ink" x1="158" y1="164" x2="206" y2="212" stroke-width="3.6" />
+      <circle class="bg-fill" cx="151" cy="157" r="7.5" stroke-width="3.6" />
+      <line class="ink" x1="155" y1="181" x2="175" y2="161" stroke-width="3.4" />
+      <line class="ink" x1="162" y1="188" x2="182" y2="168" stroke-width="3.4" />
+      <line class="ink" x1="196" y1="217" x2="211" y2="202" stroke-width="3.4" />
+    </g>
+  </g>
+
+  <!-- Four small gold accent circles -->
+  <circle class="gold" cx="131" cy="197" r="7" stroke-width="3.4" />
+  <circle class="gold" cx="381" cy="197" r="7" stroke-width="3.4" />
+  <circle class="gold" cx="131" cy="315" r="7" stroke-width="3.4" />
+  <circle class="gold" cx="381" cy="315" r="7" stroke-width="3.4" />
+
+  <!-- Two bottom gold 5-dot diamond clusters -->
+  <g class="gold-fill">
+    <!-- Left cluster -->
+    <circle cx="194" cy="364" r="2.7" />
+    <circle cx="194" cy="384" r="2.7" />
+    <circle cx="184" cy="374" r="2.7" />
+    <circle cx="204" cy="374" r="2.7" />
+    <circle cx="194" cy="374" r="2.7" />
+    <!-- Right cluster -->
+    <circle cx="318" cy="364" r="2.7" />
+    <circle cx="318" cy="384" r="2.7" />
+    <circle cx="308" cy="374" r="2.7" />
+    <circle cx="328" cy="374" r="2.7" />
+    <circle cx="318" cy="374" r="2.7" />
+  </g>
+
+  <!-- Sweeping demon horns & arch crest (top center) -->
+  <g id="horns">
+    <path class="bg-fill" d="M 213 186 C 185 168 182 135 204 114 C 198 134 205 154 227 166 C 236 160 245 157 256 157 C 267 157 276 160 285 166 C 307 154 314 134 308 114 C 330 135 327 168 299 186 C 288 171 273 163 256 163 C 239 163 224 171 213 186 Z" stroke-width="3.8" />
+    <!-- Gold inner horn highlights -->
+    <path class="gold" d="M 216 177 C 195 164 193 144 201 128" stroke-width="3.2" />
+    <path class="gold" d="M 296 177 C 317 164 319 144 311 128" stroke-width="3.2" />
+    <!-- Gold inner chevron highlights below horn arch -->
+    <path class="gold" d="M 244 203 L 224 189 L 233 176" stroke-width="3.2" />
+    <path class="gold" d="M 268 203 L 288 189 L 279 176" stroke-width="3.2" />
+  </g>
+
+  <!-- Central vertical spine (behind horizontal barbell, above bottom discs) -->
+  <line class="ink" x1="256" y1="125" x2="256" y2="210" stroke-width="3.8" />
+  <line class="ink" x1="240" y1="142" x2="272" y2="142" stroke-width="3.6" />
+  <circle class="bg-fill" cx="256" cy="114" r="10.5" stroke-width="3.8" />
+  <circle class="ink" cx="256" cy="181" r="9.5" stroke-width="3.8" />
+
+  <!-- Vertical central pillar shaft (between collars and bottom plates) -->
+  <rect class="bg-fill" x="249" y="226" width="14" height="96" stroke-width="3.8" />
+  <line class="gold" x1="256" y1="229" x2="256" y2="318" stroke-width="3.2" />
+
+  <!-- Upper & lower horizontal rounded collars -->
+  <rect class="bg-fill" x="222" y="209" width="68" height="19" rx="9.5" stroke-width="3.8" />
+  <line class="gold" x1="230" y1="220" x2="282" y2="220" stroke-width="3.2" />
+
+  <rect class="bg-fill" x="222" y="284" width="68" height="19" rx="9.5" stroke-width="3.8" />
+  <line class="gold" x1="230" y1="295" x2="282" y2="295" stroke-width="3.2" />
+
+  <!-- Bottom stacked horizontal weight discs -->
+  <g id="bottom-discs">
+    <!-- Upper disc -->
+    <rect class="bg-fill" x="209" y="320" width="94" height="24" rx="11" stroke-width="3.8" />
+    <path class="ink" d="M 211 329 C 228 335 284 335 301 329" stroke-width="3.2" />
+    <path class="gold" d="M 222 337 C 240 341 272 341 290 337" stroke-width="3.0" />
+    <!-- Short spacer between discs -->
+    <rect class="bg-fill" x="244" y="344" width="24" height="7" stroke-width="3.4" />
+    <!-- Lower disc -->
+    <rect class="bg-fill" x="220" y="350" width="72" height="21" rx="9" stroke-width="3.8" />
+    <path class="ink" d="M 222 358 C 236 363 276 363 290 358" stroke-width="3.0" />
+    <path class="gold" d="M 232 365 C 246 368 266 368 280 365" stroke-width="2.8" />
+    <!-- Bottom vertical terminal -->
+    <line class="ink" x1="256" y1="371" x2="256" y2="388" stroke-width="3.8" />
+    <circle class="bg-fill" cx="256" cy="398" r="10.5" stroke-width="3.8" />
+  </g>
+
+  <!-- Central Horizontal Barbell -->
+  <g id="horizontal-barbell">
+    <!-- Left & right end pins + terminal circles -->
+    <line class="ink" x1="124" y1="256" x2="136" y2="256" stroke-width="3.8" />
+    <circle class="bg-fill" cx="113" cy="256" r="10.5" stroke-width="3.8" />
+    <line class="ink" x1="376" y1="256" x2="388" y2="256" stroke-width="3.8" />
+    <circle class="bg-fill" cx="399" cy="256" r="10.5" stroke-width="3.8" />
+
+    <!-- Main horizontal bar -->
+    <rect class="bg-fill" x="176" y="249" width="160" height="14" stroke-width="3.8" />
+    <line class="gold" x1="180" y1="257" x2="332" y2="257" stroke-width="3.2" />
+
+    <!-- Inner vertical sleeves / collars -->
+    <rect class="bg-fill" x="197" y="235" width="12" height="42" rx="2" stroke-width="3.8" />
+    <line class="gold" x1="203" y1="241" x2="203" y2="271" stroke-width="2.6" />
+    <rect class="bg-fill" x="303" y="235" width="12" height="42" rx="2" stroke-width="3.8" />
+    <line class="gold" x1="309" y1="241" x2="309" y2="271" stroke-width="2.6" />
+
+    <!-- Left 3 stacked weight plates -->
+    <rect class="bg-fill" x="134" y="231" width="13" height="50" rx="2.5" stroke-width="3.8" />
+    <line class="gold" x1="140.5" y1="238" x2="140.5" y2="274" stroke-width="2.6" />
+    <rect class="bg-fill" x="147" y="221" width="14" height="70" rx="2.5" stroke-width="3.8" />
+    <line class="gold" x1="154" y1="229" x2="154" y2="283" stroke-width="2.8" />
+    <rect class="bg-fill" x="161" y="211" width="17" height="90" rx="3" stroke-width="3.8" />
+    <line class="gold" x1="169.5" y1="220" x2="169.5" y2="292" stroke-width="3.0" />
+
+    <!-- Right 3 stacked weight plates -->
+    <rect class="bg-fill" x="365" y="231" width="13" height="50" rx="2.5" stroke-width="3.8" />
+    <line class="gold" x1="371.5" y1="238" x2="371.5" y2="274" stroke-width="2.6" />
+    <rect class="bg-fill" x="351" y="221" width="14" height="70" rx="2.5" stroke-width="3.8" />
+    <line class="gold" x1="358" y1="229" x2="358" y2="283" stroke-width="2.8" />
+    <rect class="bg-fill" x="334" y="211" width="17" height="90" rx="3" stroke-width="3.8" />
+    <line class="gold" x1="342.5" y1="220" x2="342.5" y2="292" stroke-width="3.0" />
+  </g>
+</svg>

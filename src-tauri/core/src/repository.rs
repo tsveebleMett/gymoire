@@ -1,3 +1,4 @@
+use crate::nutrition::{valid_amount, Food, FoodEntry, Meal, NutritionGoals};
 use crate::{catalog, BodyWeight, Exercise, LoggedSet, MuscleGroup, Snapshot};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 #[cfg(not(target_arch = "wasm32"))]
@@ -73,6 +74,8 @@ impl<S: SaveStore, C: Fn() -> NaiveDateTime> Repository<S, C> {
             self.sequence += 1;
             if !self.snapshot.sets.iter().any(|s| s.id == id)
                 && !self.snapshot.custom_exercises.iter().any(|e| e.id == id)
+                && !self.snapshot.custom_foods.iter().any(|f| f.id == id)
+                && !self.snapshot.food_entries.iter().any(|e| e.id == id)
             {
                 return id;
             }
@@ -121,7 +124,11 @@ impl<S: SaveStore, C: Fn() -> NaiveDateTime> Repository<S, C> {
             Some(day) if day != now.date() => self
                 .sets_on(day)
                 .last()
-                .map(|s| s.at + Duration::minutes(3))
+                .map(|s| {
+                    // Never spill into the next day or sort before the last set.
+                    let day_end = day.and_hms_opt(23, 59, 59).unwrap();
+                    (s.at + Duration::minutes(3)).min(day_end).max(s.at)
+                })
                 .unwrap_or_else(|| day.and_hms_opt(18, 0, 0).unwrap()),
             _ => now,
         };
@@ -177,6 +184,75 @@ impl<S: SaveStore, C: Fn() -> NaiveDateTime> Repository<S, C> {
     pub fn delete_weight(&mut self, day: NaiveDate) -> Result<(), String> {
         self.change(|s| s.body_weights.retain(|w| w.day.date() != day))
     }
+
+    /// Creates a custom food, or updates or restores the one with the same ID. A
+    /// corrected database product has no custom ID yet and becomes a new one.
+    pub fn save_food(&mut self, mut food: Food) -> Result<Food, String> {
+        food.name = food.name.trim().into();
+        food.validate()?;
+        if !food.id.starts_with("food-") {
+            food.id = self.id("food");
+        }
+        self.change(|s| {
+            // One custom food per barcode keeps scan results unambiguous.
+            s.custom_foods.retain(|f| {
+                f.id != food.id && (food.barcode.is_none() || f.barcode != food.barcode)
+            });
+            s.custom_foods.push(food.clone());
+        })?;
+        Ok(food)
+    }
+    pub fn delete_food(&mut self, id: &str) -> Result<(), String> {
+        self.change(|s| s.custom_foods.retain(|f| f.id != id))
+    }
+    pub fn add_food_entry(
+        &mut self,
+        food: Food,
+        amount: f64,
+        meal: Meal,
+        day: NaiveDate,
+    ) -> Result<FoodEntry, String> {
+        let entry = FoodEntry {
+            id: self.id("meal"),
+            day,
+            meal,
+            amount,
+            food,
+        };
+        validate_entry(&entry)?;
+        self.change(|s| s.food_entries.push(entry.clone()))?;
+        Ok(entry)
+    }
+    pub fn update_food_entry(&mut self, entry: FoodEntry) -> Result<(), String> {
+        validate_entry(&entry)?;
+        self.change(|s| {
+            if let Some(old) = s.food_entries.iter_mut().find(|old| old.id == entry.id) {
+                *old = entry;
+            }
+        })
+    }
+    pub fn delete_food_entry(&mut self, id: &str) -> Result<(), String> {
+        self.change(|s| s.food_entries.retain(|e| e.id != id))
+    }
+    pub fn restore_food_entry(&mut self, entry: FoodEntry) -> Result<(), String> {
+        validate_entry(&entry)?;
+        self.change(|s| {
+            if !s.food_entries.iter().any(|old| old.id == entry.id) {
+                s.food_entries.push(entry);
+            }
+        })
+    }
+    pub fn set_nutrition_goals(&mut self, goals: NutritionGoals) -> Result<(), String> {
+        goals.validate()?;
+        self.change(|s| s.nutrition_goals = goals)
+    }
+}
+
+fn validate_entry(entry: &FoodEntry) -> Result<(), String> {
+    if !valid_amount(entry.amount) {
+        return Err("Amount is out of range".into());
+    }
+    entry.food.validate()
 }
 
 #[cfg(test)]

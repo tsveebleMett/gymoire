@@ -1,6 +1,6 @@
 # Project Overview
 
-Gymoire is a portrait-first training and body-weight journal with a German-language, offline React interface styled as an aged quest book. It supports workouts, calendar backfilling, progress statistics and body-weight tracking without a mascot.
+Gymoire is a portrait-first training, nutrition and body-weight journal with a German-language React interface that works offline except for barcode lookups, styled as an aged quest book. It supports workouts, calendar backfilling, progress statistics and body-weight tracking. Jimmy, a horned kettlebell, is the mascot, launcher icon and splash screen face.
 
 ## Architecture
 
@@ -8,31 +8,43 @@ Gymoire is a portrait-first training and body-weight journal with a German-langu
 - `src-tauri/src`: Tauri 2 commands and native file storage.
 - `src-tauri/wasm`: wasm-bindgen exports and browser localStorage implementation.
 - `src/engine`: typed API and runtime selection between Tauri invoke and WASM.
+- `src-tauri/core/src/nutrition.rs`: foods, entries, goals, barcode check digits, Open Food Facts parsing and day totals.
+- `src/nutrition.tsx`: Nutrition screen and its dialogs. `src/engine/barcode.ts`: camera scan (Tauri plugin, Android only) and product request.
 - `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
 - `src/sound/pageTurn.ts`: original 340 ms page rustle synthesized with Web Audio; a lazy, reusable AudioContext, filtered noise bursts and a quiet low flap. No audio files or native permissions.
+- `src/jimmy.tsx`, `src/jimmyMood.ts`: mascot component and the rules for his mood and line. Faces are flat-colour SVGs in `src/assets/jimmy`.
+- `src/splash.ts`: removes the splash screen, whose markup and styles are inline in `index.html`.
 - `src/format.ts`: German numbers, local calendar dates and display formatting.
 - `src/assets`: locally bundled OFL Crimson Pro and replaceable procedural SVG parchment texture on a plain black background. Styling and texture variables are in `src/style.css`.
+- `src-tauri/icons/android`: versioned launcher icon (adaptive, themed and legacy) and splash theme. `scripts/android-icons.mjs` copies them into the git-ignored Android project before each dev/build.
 - `scripts`: WASM build and generated Android orientation patch. iOS orientation is specified in `src-tauri/Info.ios.plist`.
 
 ## Data
 
-Version 1 uses `customExercises`, `sets`, and `bodyWeights` in `gymoire.json`. Exercise catalog IDs are permanent. Dates are local calendar dates and local date-times. The native store uses atomic replacement; browser mode uses one localStorage entry. One weight per day is maintained.
+Version 1 uses `customExercises`, `sets`, and `bodyWeights` in `gymoire.json`. Exercise catalog IDs are permanent. Dates are local calendar dates and local date-times. The optional `customFoods`, `foodEntries` and `nutritionGoals` extend version 1; files without them open unchanged. The native store uses atomic replacement; browser mode uses one localStorage entry. One weight per day is maintained.
 
 The Android storage path attempts to preserve Flutter's `app_flutter` documents directory; migration and mobile orientation still require verification on real devices.
 
 ## Domain
 
-Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes after the last set. Training weeks start Monday. Streaks end today or yesterday. Epley 1RM is capped at 12 repetitions; bodyweight sessions use maximum repetitions. Weekly goal is three training days.
+Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes after the last set, but never beyond that day. Training weeks start Monday. Streaks end today or yesterday. Epley 1RM is capped at 12 repetitions; bodyweight sessions use maximum repetitions. Records only compare sessions of the same kind; the first weighted session after bodyweight training also counts as a record. Exercises with any weighted session are measured in kilograms. Weekly goal is three training days.
+
+Food values are per 100 g or ml: calories, protein, carbohydrates and fat. Each entry stores a copy of its food, so later corrections do not change history. A barcode resolves to the user's own food first, then to a logged product, then to Open Food Facts. Missing or implausible database values are never treated as zero; the user has to supply them. Product data is ODbL-licensed: `source` records its origin even after corrections, and the interface shows the attribution.
 
 ## Interface
 
 - Today shows weekly goal progress, today's set count and volume, record/rest information and the daily log.
+- Jimmy opens the Today card with one short line. His mood follows this order: record today, sets today (proud), streak of four or more days (asleep, rest day), weekly goal reached (proud), otherwise ready.
+- The splash screen is the front of an old leather book: Jimmy in a stamped medallion, then the gold-stamped name, then the cover swings open onto the app after 1.7 seconds; a tap opens it early and reduced motion fades it. Android first draws the same medallion at the same place on plain leather brown, because its system splash allows only a colour and an icon.
+- `assets/cover/render.py` (Python with Pillow, numpy and scipy) renders the cover layers in `src/assets/cover`, the launcher icon and the native splash medallion from vector shapes and `leather.webp`. Run it after changing Jimmy's shape; the output is versioned, so builds do not need Python.
 - Headers show only the screen name with a gold lucide icon matching the active tab or dialog. Interface copy is functional; the parchment retains stains, foxing, fibres, grain and creases, without tea rings.
 - Switching tabs plays the procedural page-turn sound; tapping the active tab is silent. Playback starts from a user gesture and audio failures do not block navigation. Android WebView uses the standard Web Audio output API, without microphone or native permission requests; device playback remains a native verification step.
 - Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.
 - Exercise selection supports text and muscle-group filters, the five most recent exercises and custom exercises.
 - Set entry uses 2.5 kg and one-repetition steppers, prefills the last set for repetition, and supports editing and deletion with undo.
+- Nutrition shows calories and macronutrients against optional daily goals and logs four meals per day, including past days.
+- While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
 - Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
 - Weight supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
 - Line-chart points are selectable. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
@@ -40,6 +52,6 @@ Sets of a day form a workout. Past-day sets are placed at 18:00 or three minutes
 
 ## Checks
 
-Run `cargo test --manifest-path src-tauri/Cargo.toml --workspace`, `cargo check --manifest-path src-tauri/Cargo.toml --workspace`, `npm run typecheck`, `npm run build`, and `node --test scripts/orientation.test.mjs` at repository root.
+Run `cargo test --manifest-path src-tauri/Cargo.toml --workspace`, `cargo check --manifest-path src-tauri/Cargo.toml --workspace`, `npm run typecheck`, `npm run build`, and `npm test` at repository root.
 
 `scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It also checks medallion icons, functional copy and real Web Audio calls through a browser-side spy, including silent active-tab clicks and audio failure recovery. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data or test-only hooks are included in the production interface.

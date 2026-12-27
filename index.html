@@ -8,8 +8,109 @@
     />
     <meta name="theme-color" content="#000000" />
     <title>Gymoire</title>
+    <style>
+      /* Inline so the first frame matches the native Android splash screen:
+         same leather tone, same emblem at the same size in the centre. */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        perspective: 1400px;
+      }
+      #splash .cover {
+        position: absolute;
+        inset: 0;
+        background: #4a251d;
+        transform-origin: left;
+        backface-visibility: hidden;
+        transition: transform 0.65s cubic-bezier(0.5, 0, 0.75, 0.4);
+      }
+      #splash.leaving {
+        pointer-events: none;
+      }
+      #splash.leaving .cover {
+        transform: rotateY(-92deg);
+      }
+      #splash .cover > * {
+        position: absolute;
+      }
+      #splash .leather {
+        inset: 0;
+        background:
+          linear-gradient(
+            90deg,
+            #0009,
+            #0000 2.5%,
+            #ffd9b01c 5%,
+            #000a 6.4%,
+            #0005 7.2%,
+            #ffd9b024 8.4%,
+            #0000 11%
+          ),
+          radial-gradient(ellipse 85% 65% at 52% 45%, #0000 45%, #000000a6),
+          url("/src/assets/textures/leather.webp") center / cover;
+        animation: splash-in 0.3s 0.1s ease-out backwards;
+      }
+      #splash .frame {
+        inset: max(8px, env(safe-area-inset-top)) 5.5%
+          max(8px, env(safe-area-inset-bottom));
+        border: 110px solid transparent;
+        border-image: url("/src/assets/cover/frame.webp") 330 / 110px stretch;
+        animation: splash-in 0.3s 0.1s ease-out backwards;
+      }
+      #splash img {
+        left: 50%;
+      }
+      #splash .emblem {
+        width: 190px;
+        height: 190px;
+        top: 50%;
+        translate: -50% -50%;
+      }
+      #splash .title {
+        width: min(78vw, 316px);
+        bottom: calc(50% + 100px);
+        translate: -50%;
+        animation: splash-stamp 0.28s 0.5s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+      }
+      #splash .ornament {
+        width: 210px;
+        top: calc(50% + 122px);
+        translate: -50%;
+        animation: splash-in 0.3s 0.5s ease-out backwards;
+      }
+      @keyframes splash-in {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes splash-stamp {
+        from {
+          opacity: 0;
+          transform: scale(1.18);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash .cover {
+          transition: opacity 0.65s;
+        }
+        #splash.leaving .cover {
+          transform: none;
+          opacity: 0;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash">
+      <div class="cover">
+        <div class="leather"></div>
+        <div class="frame"></div>
+        <img class="emblem" src="/src/assets/cover/emblem.webp" alt="" />
+        <img class="title" src="/src/assets/cover/title.webp" alt="Gymoire" />
+        <img class="ornament" src="/src/assets/cover/ornament.webp" alt="" />
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
