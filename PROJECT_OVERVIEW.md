@@ -36,7 +36,8 @@ Food values are per 100 g or ml: calories, protein, carbohydrates and fat. Each 
 
 - Today shows weekly goal progress, today's set count and volume, record/rest information and the daily log.
 - Jimmy opens the Today card with one short line. His mood follows this order: record today, sets today (proud), streak of four or more days (asleep, rest day), weekly goal reached (proud), otherwise ready.
-- The splash screen shows Jimmy's face, then the name, on the app red `#a63d2b` for about 1.5 seconds; a tap skips it. Android draws the same face at the same size natively before the WebView starts.
+- The splash screen is the front of an old leather book: Jimmy in a stamped medallion, then the gold-stamped name, then the cover swings open onto the app after 1.7 seconds; a tap opens it early and reduced motion fades it. Android first draws the same medallion at the same place on plain leather brown, because its system splash allows only a colour and an icon.
+- `assets/cover/render.py` (Python with Pillow, numpy and scipy) renders the cover layers in `src/assets/cover`, the launcher icon and the native splash medallion from vector shapes and `leather.webp`. Run it after changing Jimmy's shape; the output is versioned, so builds do not need Python.
 - Headers show only the screen name with a gold lucide icon matching the active tab or dialog. Interface copy is functional; the parchment retains stains, foxing, fibres, grain and creases, without tea rings.
 - Switching tabs plays the procedural page-turn sound; tapping the active tab is silent. Playback starts from a user gesture and audio failures do not block navigation. Android WebView uses the standard Web Audio output API, without microphone or native permission requests; device playback remains a native verification step.
 - Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.

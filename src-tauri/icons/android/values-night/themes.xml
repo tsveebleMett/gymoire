@@ -4,7 +4,7 @@
          window background until the WebView paints. -->
     <style name="Theme.gymoire" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_window</item>
-        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/ic_launcher_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/jimmy_foreground</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/cover_leather</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/splash_emblem</item>
     </style>
 </resources>
