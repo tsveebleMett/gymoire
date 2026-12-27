@@ -105,7 +105,7 @@ const snapshot = () =>
   );
 try {
   await page.goto(process.env.APP_URL || "http://localhost:1420");
-  await page.locator("#splash .face").waitFor();
+  await page.locator("#splash .emblem").waitFor();
   await page.locator("#splash").waitFor({ state: "detached" });
   check("Splash screen leaves on its own", true);
   await page.getByText("Heute noch keine Sätze.", { exact: true }).waitFor();

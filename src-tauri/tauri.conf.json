@@ -10,7 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{"label": "main", "title": "Gymoire", "width": 390, "height": 844, "minWidth": 320, "minHeight": 480, "backgroundColor": "#a63d2b"}],
+    "windows": [{"label": "main", "title": "Gymoire", "width": 390, "height": 844, "minWidth": 320, "minHeight": 480, "backgroundColor": "#4a251d"}],
     "security": {"csp": null}
   },
   "bundle": {"active": true, "targets": "all", "android": {"minSdkVersion": 24}, "iOS": {"minimumSystemVersion": "14.0"}}

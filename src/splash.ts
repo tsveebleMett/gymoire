@@ -1,7 +1,7 @@
-const visibleMs = 1550;
-const leaveMs = 220;
+const visibleMs = 1700;
+const leaveMs = 650;
 
-/** Shows face and name once per start; a tap skips the rest. */
+/** Opens the book cover once per start; a tap opens it early. */
 export function dismissSplash() {
   const splash = document.getElementById("splash");
   if (!splash) return;
