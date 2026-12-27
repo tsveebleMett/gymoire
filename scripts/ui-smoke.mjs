@@ -139,7 +139,6 @@ try {
     ["Kalender", "calendar-days"],
     ["Ernährung", "utensils"],
     ["Statistik", "trending-up"],
-    ["Gewicht", "scale"],
     ["Heute", "dumbbell"],
   ]) {
     const before = await page.evaluate(() => ({ ...window.audioSpy }));
@@ -353,6 +352,7 @@ try {
   await click("Statistik");
   check("Returning from detail to the active tab is silent",
     (await page.evaluate(() => window.audioSpy.flaps)) === beforeDetail);
+  await click("Statistik");
   await click("Gewicht");
   await screenshot("09-gewicht");
   await click("Heutiges Gewicht ändern");
@@ -594,6 +594,7 @@ try {
   await page.getByText("Eintrag wiederhergestellt").waitFor();
   check("Import can be undone",
     JSON.stringify(await stored()) === JSON.stringify(beforeImport));
+  await page.getByRole("button", { name: "Statistik", exact: true }).click();
   await page.getByRole("button", { name: "Gewicht", exact: true }).click();
   await page.locator(".chart-trend").waitFor();
   const allRows = await page.locator(".weight-row").count();
@@ -606,6 +607,32 @@ try {
   await page.getByLabel("Bis").fill("2001-01-01");
   await page.getByText("Keine Einträge in diesem Zeitraum.").waitFor();
   check("Empty weight range is explained", await page.locator(".chart-line").count() === 0);
+  await page.evaluate(async () => {
+    const { api } = await import("/src/engine/api.ts");
+    const snapshot = await api.snapshot();
+    snapshot.bodyWeights = Array.from({ length: 200 }, (_, i) => ({
+      day: `${new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10)}T00:00:00`,
+      kg: 80 + (i % 5),
+    }));
+    await api.restoreSnapshot(snapshot);
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Statistik", exact: true }).click();
+  await page.getByRole("button", { name: "Gewicht", exact: true }).click();
+  const rows = page.locator(".weight-row");
+  await rows.first().waitFor();
+  await page.waitForTimeout(300);
+  const initialRows = await rows.count();
+  for (let i = 0; i < 40 && (await rows.count()) < 200; i++) {
+    await page.locator(".scroll-content").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(60);
+  }
+  check("Weight history loads further entries while scrolling",
+    initialRows < 100 && await rows.count() === 200 &&
+      await page.locator(".lazy-sentinel").count() === 0);
+  await page.evaluate(async (snapshot) => {
+    await (await import("/src/engine/api.ts")).api.restoreSnapshot(snapshot);
+  }, beforeImport);
   const silentPage = await context.newPage();
   const silentErrors = [];
   silentPage.on("pageerror", (error) => silentErrors.push(String(error)));

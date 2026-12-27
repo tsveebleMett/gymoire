@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { onBackButtonPress } from "@tauri-apps/api/app";
 import { isTauri, type PluginListener } from "@tauri-apps/api/core";
 import {
@@ -71,9 +77,10 @@ import {
   nutritionHeader,
   type NutritionModal,
 } from "./nutrition";
+import { useLazyCount } from "./useLazyCount";
 import { ResourceError, useResource } from "./useResource";
 
-type Tab = "Heute" | "Kalender" | "Ernährung" | "Statistik" | "Gewicht";
+type Tab = "Heute" | "Kalender" | "Ernährung" | "Statistik";
 type Modal =
   | { type: "picker"; day: string }
   | { type: "custom"; day: string; name: string; group?: MuscleGroup }
@@ -240,7 +247,6 @@ export default function App() {
     { name: "Kalender", icon: CalendarDays },
     { name: "Ernährung", icon: Utensils },
     { name: "Statistik", icon: TrendingUp },
-    { name: "Gewicht", icon: Scale },
   ];
   return (
     <>
@@ -306,25 +312,26 @@ export default function App() {
                 />
               ) : tab === "Ernährung" ? (
                 <Nutrition today={today} revision={revision} onOpen={setModal} />
-              ) : tab === "Statistik" ? (
+              ) : (
                 <Statistics
                   revision={revision}
                   snapshot={data.snapshot}
                   exercises={data.exercises}
                   onDetail={setDetail}
-                />
-              ) : (
-                <Weight
-                  today={today}
-                  snapshot={data.snapshot}
-                  onEdit={(day) => setModal({ type: "weight", day })}
-                  onDelete={(weight) => {
-                    void mutate(
-                      () => api.deleteWeight(weight.day.slice(0, 10)),
-                      "Gewichtseintrag gelöscht",
-                      () => api.restoreWeight(weight),
-                    ).catch(() => {});
-                  }}
+                  weight={
+                    <Weight
+                      today={today}
+                      snapshot={data.snapshot}
+                      onEdit={(day) => setModal({ type: "weight", day })}
+                      onDelete={(weight) => {
+                        void mutate(
+                          () => api.deleteWeight(weight.day.slice(0, 10)),
+                          "Gewichtseintrag gelöscht",
+                          () => api.restoreWeight(weight),
+                        ).catch(() => {});
+                      }}
+                    />
+                  }
                 />
               )}
               </ScrollArea>
@@ -990,6 +997,27 @@ function Calendar({
 }
 
 function Statistics({
+  weight,
+  ...training
+}: {
+  weight: ReactNode;
+} & Parameters<typeof TrainingStatistics>[0]) {
+  const [area, setArea] = useState<"training" | "weight">("training");
+  return (
+    <>
+      <Segment
+        value={area}
+        values={[
+          { value: "training", label: "Training" },
+          { value: "weight", label: "Gewicht" },
+        ]}
+        onChange={setArea}
+      />
+      {area === "training" ? <TrainingStatistics {...training} /> : weight}
+    </>
+  );
+}
+function TrainingStatistics({
   revision,
   snapshot,
   exercises,
@@ -1266,6 +1294,7 @@ function Weight({
     points = shown.map((item) => ({ day: item.day, value: item.kg })),
     trend = linearTrend(points),
     change = shown.length ? shown[shown.length - 1].kg - shown[0].kg : 0;
+  const lazy = useLazyCount(shown.length, `${start}-${end}`);
   const signed = (value: number, digits = 1) => {
     const text = Math.abs(value).toLocaleString("de-DE", {
       maximumFractionDigits: digits,
@@ -1360,7 +1389,7 @@ function Weight({
         </Button>
       </Card>
       {shown.length > 0 && <h2>Verlauf</h2>}
-      {[...shown].reverse().map((weight) => (
+      {[...shown].reverse().slice(0, lazy.count).map((weight) => (
         <div className="weight-row" key={weight.day}>
           <button
             className="text-button"
@@ -1378,6 +1407,7 @@ function Weight({
           </button>
         </div>
       ))}
+      {lazy.more && <div ref={lazy.sentinel} className="lazy-sentinel" />}
     </>
   );
 }

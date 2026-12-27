@@ -11,7 +11,7 @@ Gymoire is a portrait-first training, nutrition and body-weight journal with a G
 - `src-tauri/core/src/nutrition.rs`: foods, entries, goals, barcode check digits, Open Food Facts parsing and day totals.
 - `src-tauri/core/src/fitnotes.rs`, `src/fitnotes.tsx`: import of FitNotes CSV exports.
 - `src/nutrition.tsx`: Nutrition screen and its dialogs. `src/engine/barcode.ts`: camera scan (Tauri plugin, Android only) and product request.
-- `src/App.tsx`: Today, Calendar, Statistics and Weight screens; shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
+- `src/App.tsx`: Today, Calendar and Statistics screens (Statistics holds the Training and Weight areas); shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
 - `src/sound/pageTurn.ts`: original 340 ms page rustle synthesized with Web Audio; a lazy, reusable AudioContext, filtered noise bursts and a quiet low flap. No audio files or native permissions.
 - `src/jimmy.tsx`, `src/jimmyMood.ts`: mascot component and the rules for his mood and line. Faces are flat-colour SVGs in `src/assets/jimmy`.
@@ -49,7 +49,7 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 - Nutrition shows calories and macronutrients against optional daily goals and logs four meals per day, including past days.
 - While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
 - Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
-- Weight supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
+- Weight is an area of Statistics. Its history renders 30 entries at a time (`src/useLazyCount.ts`). It supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
 - The gear in the header opens Settings: nutrition goals, page sound and FitNotes import. Device preferences live in localStorage, not in `gymoire.json`.
 - The weight chart covers 3 months, 1 year, 5 years, everything or a custom range, with a least-squares trend line over the entries shown.
 - The FitNotes import opens from Settings and shows what is added and deleted before it writes.
