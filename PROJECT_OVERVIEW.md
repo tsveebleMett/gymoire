@@ -13,7 +13,7 @@ Gymoire is a portrait-first training, nutrition and body-weight journal with a G
 - `src/nutrition.tsx`: Nutrition screen and its dialogs. `src/engine/barcode.ts`: camera scan (Tauri plugin, Android only) and product request.
 - `src/App.tsx`: Today, Calendar and Statistics screens (Statistics holds the Training and Weight areas); shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
-- `src/sound/pageTurn.ts`: original 340 ms page rustle synthesized with Web Audio; a lazy, reusable AudioContext, filtered noise bursts and a quiet low flap. No audio files or native permissions.
+- `src/sound/pageTurn.ts` synthesizes a short paper turn and action effects with Web Audio. `src/sound/context.ts` shares a lazy AudioContext across both groups and fades the previous sound in a group when another starts. The effects work offline.
 - `src/jimmy.tsx`, `src/jimmyMood.ts`: mascot component and the rules for his mood and line. Faces are flat-colour SVGs in `src/assets/jimmy`.
 - `src/splash.ts`: removes the splash screen, whose markup and styles are inline in `index.html`.
 - `src/format.ts`: German numbers, local calendar dates and display formatting.
@@ -43,6 +43,7 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 - `assets/cover/render.py` (Python with Pillow, numpy and scipy) renders the cover layers in `src/assets/cover`, the launcher icon and the native splash medallion from vector shapes and `leather.webp`. Run it after changing Jimmy's shape; the output is versioned, so builds do not need Python.
 - Headers show only the screen name with a gold lucide icon matching the active tab or dialog. Interface copy is functional; the parchment retains stains, foxing, fibres, grain and creases, without tea rings.
 - Switching tabs plays the procedural page-turn sound; tapping the active tab is silent. Playback starts from a user gesture and audio failures do not block navigation. Android WebView uses the standard Web Audio output API, without microphone or native permission requests; device playback remains a native verification step.
+- Successful writes, deletions and undo have distinct effects. A newly logged set that sets a record plays a separate effect. Barcode lookups and action errors also have audio feedback.
 - Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.
 - Exercise selection supports text and muscle-group filters, the five most recent exercises and custom exercises.
 - Set entry uses 2.5 kg and one-repetition steppers, prefills the last set for repetition, and supports editing and deletion with undo.
@@ -50,7 +51,7 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 - While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
 - Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
 - Weight is an area of Statistics. Its history renders 30 entries at a time (`src/useLazyCount.ts`). It supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
-- The gear in the header opens Settings: nutrition goals, page sound and FitNotes import. Device preferences live in localStorage, not in `gymoire.json`.
+- The gear in the header opens Settings with nutrition goals, independent page and action sound switches, and FitNotes import. Sound settings are stored per device in localStorage. An existing muted installation starts with both sound groups off.
 - The weight chart covers 3 months, 1 year, 5 years, everything or a custom range, with a least-squares trend line over the entries shown.
 - The FitNotes import opens from Settings and shows what is added and deleted before it writes.
 - Line-chart points are selectable; above 40 points the nearest one to the tap is selected. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
@@ -60,4 +61,4 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 
 Run `cargo test --manifest-path src-tauri/Cargo.toml --workspace`, `cargo check --manifest-path src-tauri/Cargo.toml --workspace`, `npm run typecheck`, `npm run build`, and `npm test` at repository root.
 
-`scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It also checks medallion icons, functional copy and real Web Audio calls through a browser-side spy, including silent active-tab clicks and audio failure recovery. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data or test-only hooks are included in the production interface.
+`scripts/ui-smoke.mjs` exercises the real browser WASM runtime and localStorage with a temporary browser profile, creates screenshots and writes `checks.json`. It also checks medallion icons, functional copy and real Web Audio calls through a browser-side spy, including distinct action effects, sound settings, silent active-tab clicks and audio failure recovery. It requires an available `playwright-core` module and Chromium-compatible browser. See README for invocation. No test data or test-only hooks are included in the production interface.

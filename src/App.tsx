@@ -63,7 +63,13 @@ import {
 } from "./format";
 import { Jimmy } from "./jimmy";
 import { jimmyFor } from "./jimmyMood";
-import { playPageTurn } from "./sound/pageTurn";
+import {
+  playFeedback,
+  playPageTurn,
+  warmFeedback,
+  type FeedbackCue,
+} from "./sound/pageTurn";
+import { feedbackSoundEnabled } from "./preferences";
 import { exerciseIconUrl } from "./assets/exercises";
 import { cancelScan } from "./engine/barcode";
 import { FitNotesImport } from "./fitnotes";
@@ -151,15 +157,19 @@ export default function App() {
     action: () => Promise<unknown>,
     text?: string,
     undo?: () => Promise<unknown>,
+    cue: FeedbackCue | (() => FeedbackCue) = "save",
   ) => {
     if (busy) return;
+    warmFeedback();
     setBusy(true);
     try {
       await action();
       setRevision((value) => value + 1);
       if (text) notify({ text, undo });
+      void playFeedback(typeof cue === "function" ? cue() : cue);
     } catch (error) {
       notify({ text: `Nicht gespeichert: ${String(error)}` });
+      void playFeedback("error");
       throw error;
     } finally {
       setBusy(false);
@@ -328,6 +338,7 @@ export default function App() {
                           () => api.deleteWeight(weight.day.slice(0, 10)),
                           "Gewichtseintrag gelöscht",
                           () => api.restoreWeight(weight),
+                          "delete",
                         ).catch(() => {});
                       }}
                     />
@@ -444,12 +455,23 @@ export default function App() {
               day={modal.day}
               busy={busy}
               onSave={async (kg, reps) => {
+                let cue: FeedbackCue = "save";
                 await mutate(
-                  () =>
-                    modal.existing
-                      ? api.updateSet({ ...modal.existing, weightKg: kg, reps })
-                      : api.addSet(modal.exercise.id, kg, reps, modal.day),
+                  async () => {
+                    if (modal.existing) {
+                      await api.updateSet({ ...modal.existing, weightKg: kg, reps });
+                      return;
+                    }
+                    const saved = await api.addSet(modal.exercise.id, kg, reps, modal.day);
+                    if (!feedbackSoundEnabled()) return;
+                    const sessions = await api.exerciseSessions(saved.exerciseId).catch(() => []);
+                    if (sessions.some((session) => session.record && session.bestSet.id === saved.id)) {
+                      cue = "record";
+                    }
+                  },
                   modal.existing ? "Satz gespeichert" : "Satz eingetragen",
+                  undefined,
+                  () => cue,
                 );
                 close();
               }}
@@ -461,6 +483,7 @@ export default function App() {
                         () => api.deleteSet(set.id),
                         "Satz gelöscht",
                         () => api.restoreSet(set),
+                        "delete",
                       );
                       close();
                     }
@@ -492,7 +515,7 @@ export default function App() {
               ? () => {
                   const undo = notice.undo!;
                   setNotice(null);
-                  void mutate(undo, "Eintrag wiederhergestellt").catch(
+                  void mutate(undo, "Eintrag wiederhergestellt", undefined, "undo").catch(
                     () => {},
                   );
                 }

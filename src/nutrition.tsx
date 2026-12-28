@@ -30,6 +30,7 @@ import {
 } from "./engine/barcode";
 import { Button, Card, Input, Spinner, Stepper } from "./components/ui";
 import { dateOf, localDay, longDay, number, numeric } from "./format";
+import { playFeedback, warmFeedback, type FeedbackCue } from "./sound/pageTurn";
 import { ResourceError, useResource } from "./useResource";
 
 const meals: Record<Meal, string> = {
@@ -252,6 +253,7 @@ export function NutritionDialog({
     action: () => Promise<unknown>,
     text?: string,
     undo?: () => Promise<unknown>,
+    cue?: FeedbackCue,
   ) => Promise<void>;
   busy: boolean;
   goals: NutritionGoals;
@@ -307,6 +309,7 @@ export function NutritionDialog({
                   () => api.deleteFood(food.id),
                   "Lebensmittel gelöscht",
                   () => api.saveFood(food),
+                  "delete",
                 );
                 setModal(null);
               }
@@ -342,6 +345,7 @@ export function NutritionDialog({
                 () => api.deleteFoodEntry(entry.id),
                 "Eintrag gelöscht",
                 () => api.restoreFoodEntry(entry),
+                "delete",
               );
               setModal(null);
             }
@@ -389,7 +393,7 @@ function FoodPicker({
     };
   }, []);
 
-  const lookup = async (raw: string) => {
+  const lookup = async (raw: string, fromCamera = false) => {
     const signal = lifetime.current!.signal;
     let barcode: string | null = null;
     setProblem(undefined);
@@ -398,16 +402,22 @@ function FoodPicker({
       barcode = await api.normalizeBarcode(raw);
       if (signal.aborted) return;
       if (!barcode) {
+        void playFeedback("error");
         setProblem({
           text: "Das ist kein gültiger Produkt-Barcode. Bitte prüfe die Nummer oder scanne erneut.",
         });
         return;
       }
+      if (fromCamera) void playFeedback("scan");
       const known = await api.findFood(barcode);
       if (signal.aborted) return;
-      if (known) return onKnown(known);
+      if (known) {
+        if (!fromCamera) void playFeedback("scan");
+        return onKnown(known);
+      }
       const product = await fetchProduct(barcode, signal);
       if (signal.aborted) return;
+      if (!fromCamera) void playFeedback("scan");
       if (!product)
         onForm(
           emptyFood("", barcode),
@@ -422,27 +432,38 @@ function FoodPicker({
         );
       else onKnown({ food: product.food, lastAmount: null });
     } catch {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        void playFeedback("error");
         setProblem({
           text: "Das Produkt konnte nicht abgerufen werden. Prüfe die Internetverbindung oder trage die Werte selbst ein.",
           barcode: barcode ?? undefined,
         });
+      }
     } finally {
       if (!signal.aborted) setLoading(false);
     }
   };
   const startScan = async () => {
+    warmFeedback();
     const signal = lifetime.current!.signal;
     setProblem(undefined);
     setDenied(false);
     try {
-      if (!(await requestCamera())) return setDenied(true);
+      const granted = await requestCamera();
       if (signal.aborted) return;
+      if (!granted) {
+        void playFeedback("error");
+        setDenied(true);
+        return;
+      }
       setCamera(true);
       const result = await scanBarcode();
+      if (signal.aborted) return;
       setCamera(false);
-      if (result !== null && !signal.aborted) await lookup(result);
+      if (result !== null) await lookup(result, true);
     } catch {
+      if (signal.aborted) return;
+      void playFeedback("error");
       setCamera(false);
       setProblem({
         text: "Die Kamera konnte nicht gestartet werden. Du kannst die Nummer unter dem Barcode eintippen.",
@@ -486,7 +507,10 @@ function FoodPicker({
         className="barcode-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (code.trim() && !loading) void lookup(code);
+          if (code.trim() && !loading) {
+            warmFeedback();
+            void lookup(code);
+          }
         }}
       >
         <Input
