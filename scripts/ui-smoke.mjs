@@ -24,7 +24,7 @@ const context = await browser.newContext({
 const page = await context.newPage();
 await page.addInitScript(() => {
   const NativeAudioContext = window.AudioContext;
-  window.audioSpy = { contexts: 0, rustles: 0, flaps: 0, resumes: 0 };
+  window.audioSpy = { contexts: 0, rustles: 0, resumes: 0, durations: [] };
   window.AudioContext = class extends NativeAudioContext {
     constructor(...args) {
       super(...args);
@@ -39,18 +39,10 @@ await page.addInitScript(() => {
       const start = source.start.bind(source);
       source.start = (...args) => {
         window.audioSpy.rustles++;
+        window.audioSpy.durations.push(source.buffer.duration);
         return start(...args);
       };
       return source;
-    }
-    createOscillator() {
-      const oscillator = super.createOscillator();
-      const start = oscillator.start.bind(oscillator);
-      oscillator.start = (...args) => {
-        window.audioSpy.flaps++;
-        return start(...args);
-      };
-      return oscillator;
     }
   };
 });
@@ -85,6 +77,11 @@ const check = (name, condition) => {
   report.push(name);
 };
 const click = (name) => page.getByRole("button", { name, exact: true }).click();
+const soundCount = () => page.evaluate(() => window.audioSpy.durations.length);
+const expectSound = async (label, before, seconds) => {
+  const durations = await page.evaluate((offset) => window.audioSpy.durations.slice(offset), before);
+  check(label, durations.length === 1 && Math.abs(durations[0] - seconds) < 0.001);
+};
 const screenshot = async (name) => {
   await page.locator("#splash").waitFor({ state: "detached" });
   await page.locator(".skeleton").waitFor({ state: "hidden" });
@@ -117,8 +114,24 @@ const screenshot = async (name) => {
       }),
     );
   }
+  const tooSmall = await page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const found = [];
+    while (walker.nextNode()) {
+      const text = walker.currentNode.data.trim(), el = walker.currentNode.parentElement;
+      if (!text || !el.getClientRects().length || el.closest(".scroll-rail, script, style")) continue;
+      const svg = el.ownerSVGElement;
+      const scale = svg ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
+      const size = parseFloat(getComputedStyle(el).fontSize) * scale;
+      if (size < 15) found.push(`${text} (${size.toFixed(1)}px)`);
+    }
+    return found;
+  });
+  check(`No text below 15px (${name}) ${tooSmall.join(", ")}`, tooSmall.length === 0);
   await page.screenshot({ path: resolve(output, `${name}.png`) });
 };
+const setRows = (count) =>
+  page.waitForFunction((n) => document.querySelectorAll(".set-row").length === n, count);
 const jimmy = (mood) =>
   page.locator(`.jimmy[data-mood="${mood}"]`).waitFor();
 const snapshot = () =>
@@ -141,17 +154,18 @@ try {
     ["Statistik", "trending-up"],
     ["Heute", "dumbbell"],
   ]) {
-    const before = await page.evaluate(() => ({ ...window.audioSpy }));
+    const before = await soundCount();
     await click(tab);
-    await page.waitForFunction((count) => window.audioSpy.flaps === count + 1, before.flaps);
-    const after = await page.evaluate(() => ({ ...window.audioSpy }));
-    check(`Tab ${tab} plays crackle, rustle, landing thump and body`,
-      after.rustles === before.rustles + 3 && after.flaps === before.flaps + 1);
+    await page.waitForFunction((count) => window.audioSpy.durations.length >= count + 3, before);
+    const layers = await page.evaluate((offset) => window.audioSpy.durations.slice(offset), before);
+    check(`Tab ${tab} plays crackle, rustle and landing thump`,
+      layers.length === 3 && [0.42, 0.3, 0.08].every((duration, i) =>
+        Math.abs(layers[i] - duration) < 0.001));
     check(`Tab ${tab} uses its navigation icon`,
       await page.locator(`.app > .book-header .medallion .lucide-${icon}`).count() === 1);
     await click(tab);
     check(`Active tab ${tab} does not replay sound`,
-      (await page.evaluate(() => window.audioSpy.flaps)) === after.flaps);
+      (await soundCount()) === before + 3);
   }
   check("Tab sound reuses one AudioContext",
     (await page.evaluate(() => window.audioSpy.contexts)) === 1);
@@ -167,10 +181,13 @@ try {
     .getByRole("button", { name: /Bankdrücken/ })
     .first()
     .click();
-  await page
-    .getByRole("dialog")
-    .getByText("Erster Satz dieser Übung")
-    .waitFor();
+  await page.getByText("Erster Satz dieser Übung").waitFor();
+  check("Choosing an exercise opens its own screen",
+    await page.getByRole("dialog").count() === 0 &&
+      await page.getByRole("heading", { name: /Bankdrücken/, level: 1 }).count() === 1);
+  await click("Historie");
+  await page.getByText("Noch keine Sätze für diese Übung.").waitFor();
+  await click("Tracking");
   await screenshot("03-satzeingabe");
   await page
     .getByRole("textbox", { name: "Gewicht · kg", exact: true })
@@ -209,22 +226,28 @@ try {
   await page
     .getByRole("textbox", { name: "Wiederholungen", exact: true })
     .fill("8");
+  const beforeSaveSound = await soundCount();
   await click("✓ Satz eintragen");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await setRows(1);
   check("Set saved through browser WASM", (await snapshot()).sets.length === 1);
+  await expectSound("Set save plays one confirmation", beforeSaveSound, 0.12);
+  await click("Schließen");
   await jimmy("proud");
-  await click("Satz wiederholen");
+  await page.locator(".exercise-card").click();
+  await setRows(1);
   check(
-    "Repeat starts with last weight",
+    "Tracking starts with last weight",
     (await page
       .getByRole("textbox", { name: "Gewicht · kg", exact: true })
       .inputValue()) === "60",
   );
   await click("✓ Satz eintragen");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await setRows(2);
   check("Repeated set persisted", (await snapshot()).sets.length === 2);
-  await page.locator(".set-chip").first().click();
+  await screenshot("03b-uebung-tracking");
+  await page.locator(".set-row").first().click();
   await page
+    .getByRole("dialog")
     .getByRole("textbox", { name: "Gewicht · kg", exact: true })
     .fill("62,5");
   await click("✓ Speichern");
@@ -233,14 +256,20 @@ try {
     "Decimal comma edit persisted",
     (await snapshot()).sets.some((set) => set.weightKg === 62.5),
   );
-  await page.locator(".set-chip").first().click();
+  await page.locator(".set-row").first().click();
+  const beforeDeleteSound = await soundCount();
   await click("Satz löschen");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await screenshot("04-toast-undo");
   check("Delete persisted", (await snapshot()).sets.length === 1);
+  await expectSound("Set deletion plays its own effect", beforeDeleteSound, 0.16);
+  const beforeUndoSound = await soundCount();
   await click("Rückgängig");
   await page.getByText("Eintrag wiederhergestellt", { exact: true }).waitFor();
   check("Undo restores original set", (await snapshot()).sets.length === 2);
+  await expectSound("Undo plays its own effect", beforeUndoSound, 0.19);
+  await click("Meldung schließen");
+  await click("Schließen");
   await click("Weitere Übung");
   await page.getByText("Zuletzt verwendet", { exact: true }).waitFor();
   await click("Eigene Übung anlegen");
@@ -253,7 +282,7 @@ try {
     .getByRole("textbox", { name: "Gewicht · kg", exact: true })
     .fill("0");
   await click("✓ Satz eintragen");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await setRows(1);
   check(
     "Custom exercise and bodyweight set saved",
     (await snapshot()).customExercises.some(
@@ -298,6 +327,7 @@ try {
   );
   const past = page.locator(".calendar-day:not(:disabled):not(.today)").last();
   await past.click();
+  const pastDay = await page.locator(".calendar-day[aria-pressed=true]").getAttribute("aria-label");
   const beforePast = (await snapshot()).sets.length;
   await page
     .getByRole("button", { name: /Weitere Übung|Übung eintragen/, exact: true })
@@ -307,16 +337,22 @@ try {
     .getByRole("button", { name: /Bankdrücken/ })
     .first()
     .click();
+  await page.getByRole("textbox", { name: "Gewicht · kg", exact: true }).fill("65");
+  const beforeRecordSound = await soundCount();
+  await page.evaluate(() => { window.savedSounds = window.audioSpy.durations.length; });
   await click("✓ Satz eintragen");
-  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(() => window.audioSpy.durations.length > window.savedSounds);
+  await expectSound("A new record replaces the normal save sound", beforeRecordSound, 0.34);
   check(
     "Calendar past-day logging persisted",
     (await snapshot()).sets.length === beforePast + 1,
   );
   check(
-    "Calendar selection survives save",
-    (await page.locator(".calendar-day[aria-pressed=true]").innerText()) !==
-      "5",
+    "Calendar selection survives the exercise screen",
+    await (async () => {
+      await click("Schließen");
+      return (await page.locator(".calendar-day[aria-pressed=true]").getAttribute("aria-label")) === `${pastDay}, Training`;
+    })(),
   );
   await click("Statistik");
   await page.getByRole("heading", { name: "Überblick", exact: true }).waitFor();
@@ -328,30 +364,76 @@ try {
   await page.locator(".scroll-content").evaluate((el) => {
     el.scrollTop = 0;
   });
-  await click("12 Wochen");
-  await page.getByText("Im Vergleich zu den 12 Wochen davor").waitFor();
+  await click("3 Monate");
+  await page.getByText(/^05\.09\. – 05\.12\., verglichen/).waitFor();
   check(
-    "12-week period switches",
+    "Training range switches",
     (await page
-      .getByRole("button", { name: "12 Wochen", exact: true })
+      .getByRole("button", { name: "3 Monate", exact: true })
       .getAttribute("aria-pressed")) === "true",
   );
+  check("Three months are shown as weeks",
+    await page.locator(".chart-bar").count() === 14);
+  await screenshot("07c-statistik-3-monate");
+  await click("1 Jahr");
+  await page.getByText(/Durchschnitt pro Monat/).waitFor();
+  check("A year is shown as monthly averages",
+    await page.locator(".chart-bar").count() === 13);
+  await page.locator(".chart rect:last-of-type").last().click();
+  await page.getByText(/Dezember 2026 · Ø .* pro Woche/).waitFor();
+  await screenshot("07d-statistik-1-jahr");
+  await click("Alles");
+  await page.waitForFunction(() => !document.querySelector(".totals small"));
+  check("Everything has no previous period to compare with", true);
   await page.locator(".record-tile").filter({ hasText: "Bankdrücken" }).click();
-  await page
-    .getByRole("heading", { name: "Alle Sessions", exact: true })
-    .waitFor();
-  await screenshot("08-uebungsdetail");
+  await page.locator(".page-content .card").first().waitFor();
+  check("History gives every set its own row",
+    await page.locator(".page-content .card").first().locator(".set-row").count() === 2);
+  check("Statistics opens the exercise history",
+    await page.getByRole("button", { name: "Historie", exact: true }).getAttribute("aria-pressed") === "true");
+  await screenshot("08-uebung-historie");
+  for (let i = 0; i < 10 && await page.locator(".lazy-sentinel").count(); i++) {
+    await page.locator(".scroll-content").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(60);
+  }
   check(
-    "Exercise detail lists full history",
-    (await page.locator(".page-content .card").count()) >= 30,
+    "Exercise history lists every session",
+    (await page.locator(".page-content .card").count()) >= 36,
   );
+  await click("Graph");
+  await page.locator(".chart-line").waitFor();
+  await screenshot("08b-uebung-graph");
+  const allPoints = await page.locator(".chart-dot").count();
+  await click("1 Monat");
+  await page.waitForFunction((n) => document.querySelectorAll(".chart-dot").length < n, allPoints);
+  await screenshot("08c-uebung-graph-monat");
+  const fullSize = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const area of ["Graph", "Historie", "Tracking"]) {
+    await click(area);
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll(".scroll-content, .scroll-content button, .set-value, .totals > div")]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => `${el.className || el.textContent} ${el.scrollWidth}/${el.clientWidth}`));
+    check(`Exercise ${area} fits at 320px ${overflowing.join(", ")}`, overflowing.length === 0);
+    await screenshot(`08d-schmal-${area.toLowerCase()}`);
+  }
+  await page.setViewportSize(fullSize);
+  await click("Graph");
+  check("Exercise graph keeps its range between areas",
+    await page.getByRole("button", { name: "1 Monat", exact: true }).getAttribute("aria-pressed") === "true");
+  await click("Eigener Zeitraum");
+  await page.getByLabel("Von").fill("2001-01-01");
+  await page.getByLabel("Bis").fill("2001-02-01");
+  await page.getByText("Keine Trainings in diesem Zeitraum.").waitFor();
+  check("Empty exercise range is explained", await page.locator(".chart-line").count() === 0);
   await click("Schließen");
-  const beforeDetail = await page.evaluate(() => window.audioSpy.flaps);
+  const beforeDetail = await soundCount();
   await page.locator(".record-tile").filter({ hasText: "Bankdrücken" }).click();
-  await page.getByRole("heading", { name: "Alle Sessions", exact: true }).waitFor();
+  await page.locator(".page-content .card").first().waitFor();
   await click("Statistik");
   check("Returning from detail to the active tab is silent",
-    (await page.evaluate(() => window.audioSpy.flaps)) === beforeDetail);
+    (await soundCount()) === beforeDetail);
   await click("Statistik");
   await click("Gewicht");
   await screenshot("09-gewicht");
@@ -389,11 +471,15 @@ try {
   await click("Frühstück: Lebensmittel hinzufügen");
   check("Browser offers manual barcode entry instead of the camera",
     (await page.getByRole("button", { name: "Barcode scannen" }).count()) === 0);
+  const beforeInvalidBarcode = await soundCount();
   await lookup("4008400402223");
   await page.getByText(/kein gültiger Produkt-Barcode/).waitFor();
   check("Wrong check digit is rejected without a request", productRequests.length === 0);
+  await expectSound("Invalid barcode plays an error effect", beforeInvalidBarcode, 0.22);
+  const beforeValidBarcode = await soundCount();
   await lookup("4008400402222");
   await page.getByRole("heading", { name: "Nuss-Nougat-Creme" }).waitFor();
+  await expectSound("Valid barcode plays a detection effect", beforeValidBarcode, 0.09);
   check("Product request identifies the app",
     /^Gymoire\//.test(productRequests.at(-1).headers["x-user-agent"]));
   check("Amount starts with one serving", (await field("Menge · g").inputValue()) === "15");
@@ -567,6 +653,10 @@ try {
       await page.getByRole("heading", { name: "Kalender", exact: true }).count() === 1);
   await page.getByRole("button", { name: "Einstellungen", exact: true }).click();
   await page.getByText("Seitenrascheln beim Blättern").click();
+  await page.getByText("Töne für Aktionen und Meldungen").click();
+  check("Action feedback can be muted independently of page turns",
+    await page.getByRole("checkbox", { name: "Seitenrascheln beim Blättern" }).isChecked() &&
+    !(await page.getByRole("checkbox", { name: "Töne für Aktionen und Meldungen" }).isChecked()));
   await page.getByRole("button", { name: "Aus FitNotes importieren" }).click();
   const importInput = page.getByLabel("FitNotes-Dateien");
   await importInput.setInputFiles([csv("other.csv", "Name,Wert\na,b")]);
@@ -583,8 +673,10 @@ try {
   check("Import preview changes nothing",
     JSON.stringify(await stored()) === JSON.stringify(beforeImport));
   await screenshot("09d-fitnotes-vorschau");
+  const beforeMutedImport = await soundCount();
   await page.getByRole("button", { name: "Daten ersetzen" }).click();
   await page.getByText("FitNotes-Daten importiert").waitFor();
+  check("Turning off feedback keeps successful writes silent", await soundCount() === beforeMutedImport);
   const imported = await stored();
   check("Import replaces training and weights but keeps nutrition",
     imported.sets.length === 2 && imported.bodyWeights.length === 1 &&
@@ -648,6 +740,17 @@ try {
   check("Audio initialization failure does not block navigation or raise errors",
     silentErrors.length === 0);
   await silentPage.close();
+  await page.evaluate(() => {
+    localStorage.setItem("gymoire.pageSound", "off");
+    localStorage.removeItem("gymoire.feedbackSound");
+  });
+  await page.reload();
+  await page.locator("#splash").waitFor({ state: "detached" });
+  await click("Einstellungen");
+  check("Existing muted installations start with both groups off",
+    !(await page.getByRole("checkbox", { name: "Seitenrascheln beim Blättern" }).isChecked()) &&
+    !(await page.getByRole("checkbox", { name: "Töne für Aktionen und Meldungen" }).isChecked()));
+  await click("Schließen");
   await page.setViewportSize({ width: 844, height: 390 });
   check(
     "Landscape blocked with portrait instruction",

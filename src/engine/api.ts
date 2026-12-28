@@ -18,6 +18,8 @@ export interface Session { day: string; sets: LoggedSet[]; bestOneRepMax: number
 export interface RecordEntry { exerciseId: string; best: Session; first: Session; sessionCount: number; improvement: number }
 export interface Totals { trainingDays: number; sets: number; volume: number }
 export interface Week extends Totals { start: string }
+export type TrainingBar = 'week' | 'month' | 'year';
+export interface TrainingOverview { from: string; to: string; current: Totals; previous: Totals | null; barUnit: TrainingBar; bars: { start: string; perWeek: number }[]; muscles: Record<MuscleGroup, number> }
 
 export const api = {
   snapshot: () => call<Snapshot>('snapshot'),
@@ -45,8 +47,7 @@ export const api = {
   exerciseRecords: () => call<RecordEntry[]>('exercise_records'),
   recordsOn: (day: string) => call<string[]>('records_on', { day }),
   weeklySummaries: (weeks: number, day?: string) => call<Week[]>('weekly_summaries', { weeks, day }),
-  comparePeriods: (weeks: number, day?: string) => call<{ current: Totals; previous: Totals }>('compare_periods', { weeks, day }),
-  setsPerMuscleGroup: (weeks: number, day?: string) => call<Record<MuscleGroup, number>>('sets_per_muscle_group', { weeks, day }),
+  trainingOverview: (from: string | null, to: string) => call<TrainingOverview>('training_overview', { from, to }),
   normalizeBarcode: (value: string) => call<string | null>('normalize_barcode', { value }),
   parseProduct: (barcode: string, body: string) => call<ParsedProduct | null>('parse_product', { barcode, body }),
   findFood: (barcode: string) => call<KnownFood | null>('find_food', { barcode }),

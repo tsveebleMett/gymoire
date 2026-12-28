@@ -2,8 +2,13 @@ import { useState } from "react";
 import { FileUp, Target } from "lucide-react";
 import { version } from "../package.json";
 import { Button, Card, Checkbox } from "./components/ui";
-import { pageSoundEnabled, setPageSound } from "./preferences";
-import { playPageTurn } from "./sound/pageTurn";
+import {
+  feedbackSoundEnabled,
+  pageSoundEnabled,
+  setFeedbackSound,
+  setPageSound,
+} from "./preferences";
+import { playFeedback, playPageTurn } from "./sound/pageTurn";
 
 export function Settings({
   onImport,
@@ -13,6 +18,7 @@ export function Settings({
   onGoals: () => void;
 }) {
   const [sound, setSound] = useState(pageSoundEnabled);
+  const [feedback, setFeedback] = useState(feedbackSoundEnabled);
   return (
     <>
       <Card title="Ernährung" subtitle="Kalorien und Makronährstoffe pro Tag">
@@ -30,6 +36,16 @@ export function Settings({
           }}
         >
           Seitenrascheln beim Blättern
+        </Checkbox>
+        <Checkbox
+          checked={feedback}
+          onChange={() => {
+            setFeedbackSound(!feedback);
+            setFeedback(!feedback);
+            if (!feedback) void playFeedback("save");
+          }}
+        >
+          Töne für Aktionen und Meldungen
         </Checkbox>
       </Card>
       <Card

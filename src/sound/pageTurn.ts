@@ -1,6 +1,5 @@
-import { pageSoundEnabled } from "../preferences";
-
-let context: AudioContext | undefined;
+import { feedbackSoundEnabled, pageSoundEnabled } from "../preferences";
+import { playSound } from "./context";
 
 // Stiff, brittle old paper: sparse irregular crackle grains instead of a smooth
 // hiss, a faint dry rustle underneath, and a short thump when the page lands.
@@ -35,18 +34,11 @@ function noiseBuffer(audio: AudioContext, seconds: number): AudioBuffer {
   return buffer;
 }
 
-// Called only by tab clicks: no files, microphone access or native permissions.
-export async function playPageTurn(): Promise<void> {
-  if (!pageSoundEnabled()) return;
-  try {
-    context ??= new AudioContext();
-    const audio = context;
-    if (audio.state === "suspended") await audio.resume();
-    if (audio.state !== "running") return;
-    const now = audio.currentTime;
+export function playPageTurn(): Promise<void> {
+  return playSound("page", pageSoundEnabled, (audio, output, now) => {
     const master = audio.createGain();
     master.gain.value = 0.9;
-    master.connect(audio.destination);
+    master.connect(output);
 
     // Crackle: a fresh random grain pattern each time so turns never repeat.
     const crackle = audio.createBufferSource();
@@ -108,8 +100,84 @@ export async function playPageTurn(): Promise<void> {
     body.start(land);
     body.stop(land + 0.1);
 
-    body.onended = () => master.disconnect();
-  } catch {
-    // Audio is optional; unsupported or blocked contexts must not affect navigation.
+    return body;
+  });
+}
+
+export type FeedbackCue = "save" | "delete" | "undo" | "record" | "error" | "scan";
+
+type Contact = {
+  at?: number;
+  frequency: number;
+  sweep?: number;
+  decay: number;
+  level: number;
+  texture: number;
+};
+
+const feedback: Record<FeedbackCue, { duration: number; contacts: Contact[] }> = {
+  save: { duration: 0.12, contacts: [
+    { frequency: 410, sweep: -80, decay: 0.021, level: 0.12, texture: 0.45 },
+  ] },
+  delete: { duration: 0.16, contacts: [
+    { frequency: 240, sweep: -100, decay: 0.027, level: 0.1, texture: 0.8 },
+  ] },
+  undo: { duration: 0.19, contacts: [
+    { frequency: 350, sweep: 280, decay: 0.032, level: 0.1, texture: 0.65 },
+  ] },
+  record: { duration: 0.34, contacts: [
+    { frequency: 560, decay: 0.062, level: 0.14, texture: 0.15 },
+  ] },
+  error: { duration: 0.22, contacts: [
+    { frequency: 300, sweep: -45, decay: 0.02, level: 0.11, texture: 0.24 },
+    { at: 0.08, frequency: 205, sweep: -35, decay: 0.022, level: 0.08, texture: 0.36 },
+  ] },
+  scan: { duration: 0.09, contacts: [
+    { frequency: 1050, sweep: 220, decay: 0.014, level: 0.095, texture: 0.12 },
+  ] },
+};
+
+const feedbackBuffers = new WeakMap<AudioContext, Map<FeedbackCue, AudioBuffer>>();
+
+function renderContact(out: Float32Array, rate: number, contact: Contact): void {
+  const { at = 0, frequency, sweep = 0, decay, level, texture } = contact;
+  const start = Math.round(at * rate);
+  let noise = 0;
+  for (let i = start; i < out.length; i++) {
+    const t = (i - start) / rate;
+    const phase = 2 * Math.PI * (frequency * t + sweep * (t - 0.02 * (1 - Math.exp(-t / 0.02))));
+    const resonance = Math.sin(phase) + 0.3 * Math.sin(2.67 * phase) * Math.exp(-t / (decay * 0.6));
+    noise = noise * 0.82 + (Math.random() * 2 - 1) * 0.18;
+    const attack = Math.min(t / 0.003, 1);
+    const release = Math.min((out.length - 1 - i) / (rate * 0.01), 1);
+    const body = resonance * Math.exp(-t / decay);
+    const transient = 3 * texture * noise * Math.exp(-t / (decay * 0.5));
+    out[i] += level * attack * release * (body + transient);
   }
+}
+
+function feedbackBuffer(audio: AudioContext, cue: FeedbackCue): AudioBuffer {
+  const cached = feedbackBuffers.get(audio) ?? new Map<FeedbackCue, AudioBuffer>();
+  const existing = cached.get(cue);
+  if (existing) return existing;
+  const { duration, contacts } = feedback[cue];
+  const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * duration), audio.sampleRate);
+  for (const contact of contacts) renderContact(buffer.getChannelData(0), audio.sampleRate, contact);
+  cached.set(cue, buffer);
+  feedbackBuffers.set(audio, cached);
+  return buffer;
+}
+
+export function warmFeedback(): void {
+  void playSound("feedback", feedbackSoundEnabled);
+}
+
+export function playFeedback(cue: FeedbackCue): Promise<void> {
+  return playSound("feedback", feedbackSoundEnabled, (audio, output, now) => {
+    const source = audio.createBufferSource();
+    source.buffer = feedbackBuffer(audio, cue);
+    source.connect(output);
+    source.start(now);
+    return source;
+  });
 }

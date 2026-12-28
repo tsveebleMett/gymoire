@@ -147,10 +147,50 @@ fn weekly_and_comparison_totals() {
         [1, 1, 3]
     );
     assert_eq!(weeks[2].totals.volume, 1600.0);
-    let comparison = compare_periods(&sets, date("2026-11-22"), 2);
-    assert_eq!(comparison.current.training_days, 3);
-    assert_eq!(comparison.previous.training_days, 1);
-    assert_eq!(comparison.current.volume, 2100.0);
+}
+
+#[test]
+fn overview_covers_exact_days_and_picks_readable_bars() {
+    let sets = [
+        set("a", "squat", "2026-11-08", 0, 100.0, 5),
+        set("b", "squat", "2026-11-09", 0, 100.0, 5),
+        set("c", "bench_press", "2026-11-16", 0, 60.0, 10),
+        set("d", "squat", "2026-11-22", 0, 100.0, 5),
+        set("e", "squat", "2026-11-23", 0, 100.0, 5),
+    ];
+    let exercises = catalog::catalog();
+    let overview = |from, to| training_overview(&sets, &exercises, from, date(to));
+    let range = overview(Some(date("2026-11-10")), "2026-11-22");
+    assert_eq!(range.current.training_days, 2);
+    assert_eq!(range.current.volume, 1100.0);
+    assert_eq!(range.previous.unwrap().training_days, 2);
+    assert_eq!(range.muscles[&MuscleGroup::Legs], 1);
+    assert_eq!(range.bar_unit, BarUnit::Week);
+    // The first week counts as a whole although the range starts on Tuesday.
+    assert_eq!(
+        range.bars.iter().map(|b| b.per_week).collect::<Vec<_>>(),
+        [1.0, 2.0]
+    );
+
+    let all = overview(None, "2026-11-23");
+    assert_eq!(all.from, date("2026-11-08"));
+    assert_eq!(all.current.training_days, 5);
+    assert!(all.previous.is_none());
+
+    let year = overview(Some(date("2025-11-24")), "2026-11-23");
+    assert_eq!((year.bar_unit, year.bars.len()), (BarUnit::Month, 13));
+    assert!((year.bars[12].per_week - 5.0 * 7.0 / 23.0).abs() < 1e-9);
+    // One covered day of a month is averaged over a week, not extrapolated.
+    let edge = overview(Some(date("2025-11-24")), "2026-11-08");
+    assert!((edge.bars[12].per_week - 7.0 / 8.0).abs() < 1e-9);
+    let single = overview(Some(date("2026-11-23")), "2027-07-01");
+    assert_eq!(single.bars[0].per_week, 7.0 / 8.0);
+
+    let long = overview(Some(date("2021-11-24")), "2026-11-23");
+    assert_eq!((long.bar_unit, long.bars.len()), (BarUnit::Year, 6));
+    assert!(overview(Some(date("2026-12-01")), "2026-11-01")
+        .bars
+        .is_empty());
 }
 
 #[test]
