@@ -1,11 +1,11 @@
-export type WeightRange = "3m" | "1y" | "5y" | "all" | "custom";
+export type Range = "1m" | "3m" | "1y" | "5y" | "all" | "custom";
 
 const DAY = 86_400_000;
 const time = (day: string) => Date.parse(day.slice(0, 10));
 
 /** First day of a range ending today; null leaves the start open. */
-export function rangeStart(range: WeightRange, today: string): string | null {
-  const months = { "3m": 3, "1y": 12, "5y": 60, all: 0, custom: 0 }[range];
+export function rangeStart(range: Range, today: string): string | null {
+  const months = { "1m": 1, "3m": 3, "1y": 12, "5y": 60, all: 0, custom: 0 }[range];
   if (!months) return null;
   const [year, month, day] = today.split("-").map(Number);
   const first = new Date(Date.UTC(year, month - 1 - months, 1));

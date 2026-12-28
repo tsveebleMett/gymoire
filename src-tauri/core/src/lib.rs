@@ -1,4 +1,4 @@
-use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime};
+use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -317,28 +317,110 @@ pub fn weekly_summaries(sets: &[LoggedSet], now: NaiveDate, weeks: u32) -> Vec<W
         .collect()
 }
 
-#[derive(Clone, Debug, Serialize)]
-pub struct PeriodComparison {
-    pub current: PeriodTotals,
-    pub previous: PeriodTotals,
+#[derive(Clone, Copy, Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum BarUnit {
+    Week,
+    Month,
+    Year,
 }
 
-pub fn compare_periods(sets: &[LoggedSet], now: NaiveDate, weeks: u32) -> PeriodComparison {
-    let end = week_start(now) + Duration::days(7);
-    let start = end - Duration::days(i64::from(weeks) * 7);
-    let previous_start = start - Duration::days(i64::from(weeks) * 7);
-    PeriodComparison {
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainingBar {
+    pub start: NaiveDate,
+    /// Training days of the week, or their weekly average in a month or year.
+    pub per_week: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrainingOverview {
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub current: PeriodTotals,
+    /// The equally long period before; absent when everything is shown.
+    pub previous: Option<PeriodTotals>,
+    pub bar_unit: BarUnit,
+    pub bars: Vec<TrainingBar>,
+    pub muscles: HashMap<MuscleGroup, usize>,
+}
+
+/// Statistics from `from` to `to`, both included; without `from` since the first set.
+pub fn training_overview(
+    sets: &[LoggedSet],
+    exercises: &[Exercise],
+    from: Option<NaiveDate>,
+    to: NaiveDate,
+) -> TrainingOverview {
+    let start = from
+        .or_else(|| sets.iter().map(|s| s.at.date()).min())
+        .unwrap_or(to);
+    let end = to + Duration::days(1);
+    let days = (end - start).num_days().max(0);
+    let selected: Vec<_> = sets
+        .iter()
+        .filter(|s| s.at.date() >= start && s.at.date() < end)
+        .cloned()
+        .collect();
+    let (bar_unit, bars) = training_bars(sets, start, end);
+    TrainingOverview {
+        from: start,
+        to,
         current: period_totals(sets, start, end),
-        previous: period_totals(sets, previous_start, start),
+        previous: from.map(|_| period_totals(sets, start - Duration::days(days), start)),
+        bar_unit,
+        bars,
+        muscles: sets_per_muscle_group(&selected, exercises),
     }
 }
 
-pub fn sets_in_last_weeks(sets: &[LoggedSet], now: NaiveDate, weeks: u32) -> Vec<LoggedSet> {
-    let start = week_start(now) + Duration::days(7) - Duration::days(i64::from(weeks) * 7);
-    sets.iter()
-        .filter(|s| s.at.date() >= start)
-        .cloned()
-        .collect()
+/// Weeks up to half a year, months up to three years, then years.
+fn training_bars(
+    sets: &[LoggedSet],
+    start: NaiveDate,
+    end: NaiveDate,
+) -> (BarUnit, Vec<TrainingBar>) {
+    let days = (end - start).num_days();
+    let unit = match days {
+        ..=184 => BarUnit::Week,
+        185..=1096 => BarUnit::Month,
+        _ => BarUnit::Year,
+    };
+    let trained: HashSet<_> = sets.iter().map(|s| s.at.date()).collect();
+    let count = |from: NaiveDate, to: NaiveDate| {
+        trained
+            .iter()
+            .filter(|day| **day >= from && **day < to)
+            .count() as f64
+    };
+    let mut bars = Vec::new();
+    let mut bar = match unit {
+        BarUnit::Week => week_start(start),
+        BarUnit::Month => start.with_day(1).unwrap(),
+        BarUnit::Year => start.with_ordinal(1).unwrap(),
+    };
+    while days > 0 && bar < end {
+        let next = match unit {
+            BarUnit::Week => bar + Duration::days(7),
+            BarUnit::Month => bar + Months::new(1),
+            BarUnit::Year => bar + Months::new(12),
+        };
+        let per_week = if unit == BarUnit::Week {
+            // Weeks at the edges stay whole, so they remain comparable with the goal.
+            count(bar, next)
+        } else {
+            let (from, to) = (bar.max(start), next.min(end));
+            // A single day at the edge must not extrapolate to seven a week.
+            count(from, to) * 7.0 / (to - from).num_days().max(7) as f64
+        };
+        bars.push(TrainingBar {
+            start: bar,
+            per_week,
+        });
+        bar = next;
+    }
+    (unit, bars)
 }
 
 pub fn sets_per_muscle_group(

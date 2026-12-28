@@ -30,10 +30,8 @@ import {
   type LoggedSet,
   type MuscleGroup,
   type Snapshot,
-  type Session,
   type RecordEntry,
-  type Week,
-  type Totals,
+  type TrainingOverview,
 } from "./engine/api";
 import {
   Badge,
@@ -44,7 +42,6 @@ import {
   Input,
   ScrollArea,
   Segment,
-  Spinner,
   Stepper,
   Toast,
 } from "./components/ui";
@@ -70,11 +67,17 @@ import {
   type FeedbackCue,
 } from "./sound/pageTurn";
 import { feedbackSoundEnabled } from "./preferences";
-import { exerciseIconUrl } from "./assets/exercises";
 import { cancelScan } from "./engine/barcode";
+import {
+  ExerciseScreen,
+  GroupBadge,
+  SetForm,
+  type OpenExercise,
+} from "./exercise";
 import { FitNotesImport } from "./fitnotes";
 import { Settings } from "./settings";
-import { linearTrend, rangeStart, type WeightRange } from "./weightHistory";
+import { linearTrend } from "./history";
+import { RangePicker, useRange } from "./range";
 import {
   isNutritionModal,
   Nutrition,
@@ -90,55 +93,23 @@ type Tab = "Heute" | "Kalender" | "Ernährung" | "Statistik";
 type Modal =
   | { type: "picker"; day: string }
   | { type: "custom"; day: string; name: string; group?: MuscleGroup }
-  | {
-      type: "set";
-      day: string;
-      exercise: Exercise;
-      existing?: LoggedSet;
-      last?: LoggedSet | null;
-    }
+  | { type: "set"; exercise: Exercise; existing: LoggedSet }
   | { type: "weight"; day: string }
   | { type: "import" }
   | NutritionModal
   | null;
 type Notice = { text: string; undo?: () => Promise<unknown> };
-function GroupBadge({
-  group,
-  exerciseId,
-}: {
-  group: MuscleGroup;
-  exerciseId?: string;
-}) {
-  const icon = exerciseId ? exerciseIconUrl(exerciseId) : undefined;
-  if (icon) {
-    return (
-      <img
-        className="exercise-icon"
-        src={icon}
-        alt=""
-        width={44}
-        height={44}
-        loading="lazy"
-        decoding="async"
-      />
-    );
-  }
-  return (
-    <span className={`muscle-seal ${group}`} aria-label={groups[group]}>
-      {groups[group].slice(0, 2)}
-    </span>
-  );
-}
-
 export default function App() {
   const [tab, setTab] = useState<Tab>("Heute"),
     [revision, setRevision] = useState(0),
     [modal, setModal] = useState<Modal>(null),
-    [detail, setDetail] = useState<Exercise | null>(null),
+    [detail, setDetail] = useState<OpenExercise | null>(null),
     [settings, setSettings] = useState(false),
     [notice, setNotice] = useState<Notice | null>(null),
     [busy, setBusy] = useState(false);
   const today = localDay();
+  // Survives opening an exercise from a calendar day.
+  const [calendarDay, setCalendarDay] = useState(today);
   const state = useResource(
     () =>
       Promise.all([api.snapshot(), api.exercises()]).then(
@@ -175,17 +146,32 @@ export default function App() {
       setBusy(false);
     }
   };
-  const openSet = async (
-    exercise: Exercise,
-    day: string,
-    existing?: LoggedSet,
+  const openExercise = (exercise: Exercise, day: string) => {
+    setModal(null);
+    setDetail({ exercise, day, area: "track" });
+  };
+  const addSet = async (
+    { exercise, day }: OpenExercise,
+    kg: number,
+    reps: number,
   ) => {
-    try {
-      const last = await api.lastSetFor(exercise.id);
-      setModal({ type: "set", exercise, day, existing, last });
-    } catch (error) {
-      notify({ text: String(error) });
-    }
+    let cue: FeedbackCue = "save";
+    await mutate(
+      async () => {
+        const saved = await api.addSet(exercise.id, kg, reps, day);
+        if (!feedbackSoundEnabled()) return;
+        const sessions = await api.exerciseSessions(exercise.id).catch(() => []);
+        if (
+          sessions.some(
+            (session) => session.record && session.bestSet.id === saved.id,
+          )
+        )
+          cue = "record";
+      },
+      "Satz eingetragen",
+      undefined,
+      () => cue,
+    );
   };
   const close = useCallback(() => setModal(null), []);
   const canConsumeBack =
@@ -248,8 +234,7 @@ export default function App() {
         revision={revision}
         exercises={data.exercises}
         onPick={() => setModal({ type: "picker", day })}
-        onSet={openSet}
-        onDetail={setDetail}
+        onOpen={(exercise) => openExercise(exercise, day)}
       />
     );
   const tabs: { name: Tab; icon: typeof Dumbbell }[] = [
@@ -269,7 +254,7 @@ export default function App() {
       </div>
       <main className="book-frame app" aria-busy={busy}>
         <Header
-          title={settings ? "Einstellungen" : (detail?.name ?? tab)}
+          title={settings ? "Einstellungen" : (detail?.exercise.name ?? tab)}
           icon={
             settings
               ? SettingsIcon
@@ -297,7 +282,7 @@ export default function App() {
         <div className="book-cover">
           <div className="page-wrap">
             <div className="page parchment">
-              <ScrollArea key={settings ? "settings" : (detail?.id ?? tab)}>
+              <ScrollArea key={settings ? "settings" : (detail?.exercise.id ?? tab)}>
               {!data ? (
                 <ResourceError error={state.error} />
               ) : settings ? (
@@ -306,7 +291,16 @@ export default function App() {
                   onGoals={() => setModal({ type: "goals" })}
                 />
               ) : detail ? (
-                <ExerciseDetail exercise={detail} revision={revision} />
+                <ExerciseScreen
+                  open={detail}
+                  today={today}
+                  revision={revision}
+                  busy={busy}
+                  onAdd={(kg, reps) => addSet(detail, kg, reps)}
+                  onEdit={(existing) =>
+                    setModal({ type: "set", exercise: detail.exercise, existing })
+                  }
+                />
               ) : tab === "Heute" ? (
                 <>
                   <p className="muted">{longDay(today)}</p>
@@ -319,15 +313,20 @@ export default function App() {
                   exercises={data.exercises}
                   dayLog={dayLog}
                   today={today}
+                  selected={calendarDay}
+                  onSelect={setCalendarDay}
                 />
               ) : tab === "Ernährung" ? (
                 <Nutrition today={today} revision={revision} onOpen={setModal} />
               ) : (
                 <Statistics
+                  today={today}
                   revision={revision}
                   snapshot={data.snapshot}
                   exercises={data.exercises}
-                  onDetail={setDetail}
+                  onDetail={(exercise) =>
+                    setDetail({ exercise, day: today, area: "history" })
+                  }
                   weight={
                     <Weight
                       today={today}
@@ -357,7 +356,10 @@ export default function App() {
                 tab === name && !detail && !settings ? "page" : undefined
               }
               onClick={() => {
-                if (name !== tab) void playPageTurn();
+                if (name !== tab) {
+                  void playPageTurn();
+                  setCalendarDay(today);
+                }
                 setTab(name);
                 setDetail(null);
                 setSettings(false);
@@ -392,9 +394,7 @@ export default function App() {
                   ? Scale
                   : modal.type === "import"
                     ? FileUp
-                  : modal.existing
-                    ? Pencil
-                    : Dumbbell
+                  : Pencil
           }
           title={
             modal.type === "picker"
@@ -405,18 +405,14 @@ export default function App() {
                   ? "Gewicht eintragen"
                   : modal.type === "import"
                     ? "FitNotes-Import"
-                  : modal.existing
-                    ? "Satz bearbeiten"
-                    : "Satz eintragen"
+                  : "Satz bearbeiten"
           }
           close={close}
         >
           {modal.type === "picker" ? (
             <ExercisePicker
               revision={revision}
-              onSelect={(exercise) => {
-                void openSet(exercise, modal.day);
-              }}
+              onSelect={(exercise) => openExercise(exercise, modal.day)}
               onCustom={(name, group) =>
                 setModal({ type: "custom", day: modal.day, name, group })
               }
@@ -431,7 +427,7 @@ export default function App() {
                 await mutate(async () => {
                   exercise = await api.addExercise(name, group);
                 });
-                if (exercise) await openSet(exercise, modal.day);
+                if (exercise) openExercise(exercise, modal.day);
               }}
             />
           ) : modal.type === "import" ? (
@@ -448,47 +444,28 @@ export default function App() {
             />
           ) : modal.type === "set" ? (
             <SetForm
-              key={modal.existing?.id ?? modal.exercise.id + modal.day}
+              key={modal.existing.id}
               exercise={modal.exercise}
               existing={modal.existing}
-              last={modal.last}
-              day={modal.day}
+              day={modal.existing.at.slice(0, 10)}
               busy={busy}
               onSave={async (kg, reps) => {
-                let cue: FeedbackCue = "save";
                 await mutate(
-                  async () => {
-                    if (modal.existing) {
-                      await api.updateSet({ ...modal.existing, weightKg: kg, reps });
-                      return;
-                    }
-                    const saved = await api.addSet(modal.exercise.id, kg, reps, modal.day);
-                    if (!feedbackSoundEnabled()) return;
-                    const sessions = await api.exerciseSessions(saved.exerciseId).catch(() => []);
-                    if (sessions.some((session) => session.record && session.bestSet.id === saved.id)) {
-                      cue = "record";
-                    }
-                  },
-                  modal.existing ? "Satz gespeichert" : "Satz eingetragen",
-                  undefined,
-                  () => cue,
+                  () => api.updateSet({ ...modal.existing, weightKg: kg, reps }),
+                  "Satz gespeichert",
                 );
                 close();
               }}
-              onDelete={
-                modal.existing
-                  ? async () => {
-                      const set = modal.existing!;
-                      await mutate(
-                        () => api.deleteSet(set.id),
-                        "Satz gelöscht",
-                        () => api.restoreSet(set),
-                        "delete",
-                      );
-                      close();
-                    }
-                  : undefined
-              }
+              onDelete={async () => {
+                const set = modal.existing;
+                await mutate(
+                  () => api.deleteSet(set.id),
+                  "Satz gelöscht",
+                  () => api.restoreSet(set),
+                  "delete",
+                );
+                close();
+              }}
             />
           ) : (
             <WeightForm
@@ -606,19 +583,13 @@ function DayLog({
   revision,
   exercises,
   onPick,
-  onSet,
-  onDetail,
+  onOpen,
 }: {
   day: string;
   revision: number;
   exercises: Exercise[];
   onPick: () => void;
-  onSet: (
-    exercise: Exercise,
-    day: string,
-    existing?: LoggedSet,
-  ) => Promise<void>;
-  onDetail: (exercise: Exercise) => void;
+  onOpen: (exercise: Exercise) => void;
 }) {
   const state = useResource(
     () => Promise.all([api.dayBlocks(day), api.recordsOn(day)]),
@@ -654,46 +625,32 @@ function DayLog({
           muscleGroup: "core" as MuscleGroup,
         };
         return (
-          <Card key={id}>
-            <div className="exercise-heading">
+          <button
+            className="card exercise-card"
+            key={id}
+            onClick={() => onOpen(exercise)}
+          >
+            <span className="exercise-heading">
               <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
-              <button
-                className="text-button exercise-name"
-                onClick={() => onDetail(exercise)}
-              >
-                {exercise.name}
-              </button>
+              <span className="exercise-name">{exercise.name}</span>
               {records.includes(id) && <Badge>✦ PR</Badge>}
-            </div>
-            <p className="small muted">
+              <ChevronRight size={17} />
+            </span>
+            <span className="small muted">
               {groups[exercise.muscleGroup]} ·{" "}
               {volumeText(
                 sets.reduce((sum, set) => sum + set.weightKg * set.reps, 0),
               )}
-            </p>
-            <div className="set-list">
+            </span>
+            <span className="set-list">
               {sets.map((set, i) => (
-                <button
-                  className="set-chip"
-                  key={set.id}
-                  onClick={() => {
-                    void onSet(exercise, day, set);
-                  }}
-                >
+                <span className="set-chip" key={set.id}>
                   <span>{i + 1}</span>
                   {setText(set)}
-                </button>
+                </span>
               ))}
-              <Button
-                className="secondary"
-                onClick={() => {
-                  void onSet(exercise, day);
-                }}
-              >
-                <Plus size={16} /> Satz wiederholen
-              </Button>
-            </div>
-          </Card>
+            </span>
+          </button>
         );
       })}
       <Button className="wide" onClick={onPick}>
@@ -840,97 +797,22 @@ function CustomExercise({
     </form>
   );
 }
-function SetForm({
-  exercise,
-  existing,
-  last,
-  day,
-  busy,
-  onSave,
-  onDelete,
-}: {
-  exercise: Exercise;
-  existing?: LoggedSet;
-  last?: LoggedSet | null;
-  day: string;
-  busy: boolean;
-  onSave: (kg: number, reps: number) => Promise<void>;
-  onDelete?: () => Promise<void>;
-}) {
-  const start = existing ?? last,
-    [kg, setKg] = useState(String(start?.weightKg ?? 20).replace(".", ",")),
-    [reps, setReps] = useState(String(start?.reps ?? 10));
-  const weight = numeric(kg),
-    count = numeric(reps),
-    valid =
-      kg.trim() &&
-      reps.trim() &&
-      Number.isFinite(weight) &&
-      weight >= 0 &&
-      Number.isInteger(count) &&
-      count > 0 &&
-      count <= 10000;
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (valid) void onSave(weight, count).catch(() => {});
-      }}
-    >
-      <div className="exercise-heading">
-        <GroupBadge group={exercise.muscleGroup} exerciseId={exercise.id} />
-        <h2>{exercise.name}</h2>
-      </div>
-      <p className="muted">{longDay(day)}</p>
-      {!existing && (
-        <p className="last-set">
-          {last
-            ? `Zuletzt: ${setText(last)} (${shortDay(last.at)})`
-            : "Erster Satz dieser Übung"}
-        </p>
-      )}
-      <Stepper label="Gewicht · kg" value={kg} step={2.5} onChange={setKg} />
-      <p className="small muted">0 kg = Eigengewicht</p>
-      <Stepper
-        label="Wiederholungen"
-        value={reps}
-        step={1}
-        onChange={setReps}
-      />
-      <div className="form-actions">
-        <Button className="wide" disabled={!valid || busy}>
-          {busy ? <Spinner /> : "✓"} {existing ? "Speichern" : "Satz eintragen"}
-        </Button>
-        {onDelete && (
-          <Button
-            type="button"
-            className="wide secondary"
-            disabled={busy}
-            onClick={() => {
-              void onDelete().catch(() => {});
-            }}
-          >
-            <Trash2 size={17} /> Satz löschen
-          </Button>
-        )}
-      </div>
-    </form>
-  );
-}
-
 function Calendar({
   today,
+  selected,
+  onSelect,
   snapshot,
   exercises,
   dayLog,
 }: {
   today: string;
+  selected: string;
+  onSelect: (day: string) => void;
   snapshot: Snapshot;
   exercises: Exercise[];
   dayLog: (day: string) => React.ReactNode;
 }) {
-  const [selected, setSelected] = useState(today),
-    [month, setMonth] = useState(today.slice(0, 7));
+  const [month, setMonth] = useState(selected.slice(0, 7));
   const first = dateOf(`${month}-01`),
     leading = (first.getDay() + 6) % 7,
     count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -995,7 +877,7 @@ function Calendar({
               aria-label={`${longDay(day)}${byDay.has(day) ? ", Training" : ""}`}
               aria-pressed={selected === day}
               className={`calendar-day ${day === today ? "today" : ""} ${byDay.has(day) ? "trained" : ""}`}
-              onClick={() => setSelected(day)}
+              onClick={() => onSelect(day)}
             >
               <span>{i + 1}</span>
               <span className="calendar-dots">
@@ -1041,26 +923,30 @@ function Statistics({
   );
 }
 function TrainingStatistics({
+  today,
   revision,
   snapshot,
   exercises,
   onDetail,
 }: {
+  today: string;
   revision: number;
   snapshot: Snapshot;
   exercises: Exercise[];
   onDetail: (exercise: Exercise) => void;
 }) {
-  const [weeks, setWeeks] = useState(4);
+  const firstDay = snapshot.sets.reduce(
+      (first, set) => (set.at < first ? set.at : first),
+      today,
+    ),
+    range = useRange("1m", firstDay.slice(0, 10), today);
   const state = useResource(
     () =>
       Promise.all([
-        api.comparePeriods(weeks),
-        api.weeklySummaries(weeks),
-        api.setsPerMuscleGroup(weeks),
+        api.trainingOverview(range.start, range.end),
         api.exerciseRecords(),
       ]),
-    [weeks, revision],
+    [range.key, revision],
   );
   if (!snapshot.sets.length)
     return (
@@ -1071,20 +957,12 @@ function TrainingStatistics({
     );
   return (
     <>
-      <Segment
-        value={weeks}
-        values={[
-          { value: 4, label: "4 Wochen" },
-          { value: 12, label: "12 Wochen" },
-        ]}
-        onChange={setWeeks}
-      />
+      <RangePicker value={range} />
       {!state.data ? (
         <ResourceError error={state.error} />
       ) : (
         <StatisticsContent
           data={state.data}
-          weeks={weeks}
           exercises={exercises}
           onDetail={onDetail}
         />
@@ -1093,56 +971,56 @@ function TrainingStatistics({
   );
 }
 function StatisticsContent({
-  data: [comparison, weeksData, muscle, records],
-  weeks,
+  data: [overview, records],
   exercises,
   onDetail,
 }: {
-  data: [
-    { current: Totals; previous: Totals },
-    Week[],
-    Record<MuscleGroup, number>,
-    RecordEntry[],
-  ];
-  weeks: number;
+  data: [TrainingOverview, RecordEntry[]];
   exercises: Exercise[];
   onDetail: (exercise: Exercise) => void;
 }) {
+  const { current, previous, muscles, bars, barUnit } = overview;
   const delta = (a: number, b: number, volume = false) =>
     `${a === b ? "±" : a > b ? "+" : "−"}${volume ? volumeText(Math.abs(a - b)) : number(Math.abs(a - b))}`;
-  const untrained = groupKeys.filter((group) => !muscle[group]),
-    max = Math.max(1, ...Object.values(muscle));
+  const untrained = groupKeys.filter((group) => !muscles[group]),
+    max = Math.max(1, ...Object.values(muscles));
   return (
     <>
       <Card
         title="Überblick"
-        subtitle={`Im Vergleich zu den ${weeks} Wochen davor`}
+        subtitle={`${shortDay(overview.from)} – ${shortDay(overview.to)}${previous ? ", verglichen mit dem Zeitraum davor" : ""}`}
       >
         <div className="totals">
           {(["trainingDays", "sets", "volume"] as const).map((key, i) => (
             <div key={key}>
               <strong>
                 {key === "volume"
-                  ? volumeText(comparison.current[key])
-                  : comparison.current[key]}
+                  ? volumeText(current[key])
+                  : current[key]}
               </strong>
               <span>{["Trainings", "Sätze", "Volumen"][i]}</span>
-              <small>
-                {delta(
-                  comparison.current[key],
-                  comparison.previous[key],
-                  key === "volume",
-                )}
-              </small>
+              {previous && (
+                <small>
+                  {delta(current[key], previous[key], key === "volume")}
+                </small>
+              )}
             </div>
           ))}
         </div>
       </Card>
       <Card
         title="Trainings pro Woche"
-        subtitle="Gestrichelt: Wochenziel von 3 Trainingstagen"
+        subtitle={`${{ week: "", month: "Durchschnitt pro Monat. ", year: "Durchschnitt pro Jahr. " }[barUnit]}Gestrichelt: Wochenziel von 3 Trainingstagen`}
       >
-        <BarChart values={weeksData} />
+        {bars.length ? (
+          <BarChart
+            key={`${overview.from}-${overview.to}`}
+            bars={bars}
+            unit={barUnit}
+          />
+        ) : (
+          <p className="empty-state">Der Zeitraum endet vor seinem Beginn.</p>
+        )}
       </Card>
       <Card
         title="Sätze pro Muskelgruppe"
@@ -1158,10 +1036,10 @@ function StatisticsContent({
             <div>
               <i
                 className={group}
-                style={{ width: `${(muscle[group] / max) * 100}%` }}
+                style={{ width: `${(muscles[group] / max) * 100}%` }}
               />
             </div>
-            <strong>{muscle[group]}</strong>
+            <strong>{muscles[group]}</strong>
           </div>
         ))}
       </Card>
@@ -1204,92 +1082,6 @@ function StatisticsContent({
     </>
   );
 }
-function ExerciseDetail({
-  exercise,
-  revision,
-}: {
-  exercise: Exercise;
-  revision: number;
-}) {
-  const state = useResource(
-    () => api.exerciseSessions(exercise.id),
-    [exercise.id, revision],
-  );
-  if (!state.data) return <ResourceError error={state.error} />;
-  const sessions = state.data;
-  if (!sessions.length)
-    return <p className="empty-state">Noch keine Sätze für diese Übung.</p>;
-  const bodyweight = sessions.every((item) => item.bodyweight),
-    // Never mix repetitions and kilograms in one chart or maximum.
-    comparable = sessions.filter((item) => item.bodyweight === bodyweight),
-    best = comparable.reduce((a, b) =>
-      b.progressValue > a.progressValue ? b : a,
-    );
-  return (
-    <>
-      <p className="muted">{groups[exercise.muscleGroup]}</p>
-      <Card
-        title={bodyweight ? "Maximale Wiederholungen" : "Geschätztes 1RM"}
-        subtitle="Bester Satz pro Training"
-      >
-        <LineChart
-          points={comparable.map((session) => ({
-            day: session.day,
-            value: session.progressValue,
-          }))}
-          unit={bodyweight ? "Wdh." : "kg"}
-        />
-      </Card>
-      <div className="totals detail-facts">
-        <div>
-          <strong>
-            {number(best.progressValue)} {bodyweight ? "Wdh." : "kg"}
-          </strong>
-          <span>Bestleistung</span>
-        </div>
-        <div>
-          <strong>{sessions.length}</strong>
-          <span>Trainings</span>
-        </div>
-        <div>
-          <strong>
-            {volumeText(sessions.reduce((sum, item) => sum + item.volume, 0))}
-          </strong>
-          <span>Volumen</span>
-        </div>
-      </div>
-      <h2>Alle Sessions</h2>
-      {[...sessions].reverse().map((session) => (
-        <SessionCard
-          key={session.day}
-          session={session}
-          record={session.record}
-        />
-      ))}
-    </>
-  );
-}
-function SessionCard({
-  session,
-  record,
-}: {
-  session: Session;
-  record: boolean;
-}) {
-  return (
-    <Card>
-      <div className="section-heading">
-        <h3>{longDay(session.day)}</h3>
-        {record && <Badge>✦ PR</Badge>}
-      </div>
-      <p>{session.sets.map(setText).join(" · ")}</p>
-      <small className="muted">
-        {session.sets.length} {session.sets.length === 1 ? "Satz" : "Sätze"} ·{" "}
-        {volumeText(session.volume)}
-      </small>
-    </Card>
-  );
-}
 function Weight({
   today,
   snapshot,
@@ -1305,19 +1097,12 @@ function Weight({
       a.day.localeCompare(b.day),
     ),
     latest = weights[weights.length - 1];
-  const [range, setRange] = useState<WeightRange>("all"),
-    [from, setFrom] = useState(weights[0]?.day.slice(0, 10) ?? today),
-    [to, setTo] = useState(today);
-  const start = range === "custom" ? from : rangeStart(range, today),
-    end = range === "custom" ? to : today,
-    shown = weights.filter((item) => {
-      const day = item.day.slice(0, 10);
-      return (!start || day >= start) && day <= end;
-    }),
+  const range = useRange("all", weights[0]?.day.slice(0, 10) ?? today, today),
+    shown = weights.filter((item) => range.contains(item.day)),
     points = shown.map((item) => ({ day: item.day, value: item.kg })),
     trend = linearTrend(points),
     change = shown.length ? shown[shown.length - 1].kg - shown[0].kg : 0;
-  const lazy = useLazyCount(shown.length, `${start}-${end}`);
+  const lazy = useLazyCount(shown.length, range.key);
   const signed = (value: number, digits = 1) => {
     const text = Math.abs(value).toLocaleString("de-DE", {
       maximumFractionDigits: digits,
@@ -1335,55 +1120,10 @@ function Weight({
               {number(latest.kg)} <span>kg</span>
             </div>
             <p className="muted">{longDay(latest.day)}</p>
-            <div
-              className="segment weight-range"
-              role="group"
-              aria-label="Zeitraum"
-            >
-              {(
-                [
-                  ["3m", "3 Monate"],
-                  ["1y", "1 Jahr"],
-                  ["5y", "5 Jahre"],
-                  ["all", "Alles"],
-                  ["custom", "Eigener Zeitraum"],
-                ] as const
-              ).map(([value, label]) => (
-                <Button
-                  key={value}
-                  aria-pressed={range === value}
-                  onClick={() => setRange(value)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            {range === "custom" && (
-              <div className="date-range">
-                <label>
-                  Von
-                  <Input
-                    type="date"
-                    value={from}
-                    max={to}
-                    onChange={(event) => setFrom(event.target.value)}
-                  />
-                </label>
-                <label>
-                  Bis
-                  <Input
-                    type="date"
-                    value={to}
-                    min={from}
-                    max={today}
-                    onChange={(event) => setTo(event.target.value)}
-                  />
-                </label>
-              </div>
-            )}
+            <RangePicker value={range} />
             {shown.length ? (
               <LineChart
-                key={`${start}-${end}`}
+                key={range.key}
                 points={points}
                 unit="kg"
                 trend={trend}

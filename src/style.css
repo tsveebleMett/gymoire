@@ -72,7 +72,7 @@ h3 {
 }
 small,
 .small {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.3;
 }
 .muted {
@@ -367,7 +367,7 @@ small,
   color: #fff0be;
 }
 .bottom-bar .quest-button {
-  font-size: 13px;
+  font-size: 15px;
   min-width: 0;
   flex-direction: column;
   gap: 4px;
@@ -459,7 +459,7 @@ small,
   transform: rotate(45deg);
 }
 .section-label {
-  font-size: 12px;
+  font-size: 15px;
   letter-spacing: 1.5px;
   color: #76512f;
   display: flex;
@@ -498,7 +498,7 @@ small,
 .goal-seals small {
   display: block;
   color: #775536;
-  font-size: 12px;
+  font-size: 16px;
   margin-top: 3px;
 }
 .ink-rule {
@@ -510,7 +510,7 @@ small,
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 14px;
+  font-size: 16px;
   margin-bottom: 12px;
 }
 .summary-facts strong {
@@ -591,7 +591,7 @@ small,
   clip-path: polygon(7% 0, 93% 0, 100% 85%, 50% 100%, 0 85%);
 }
 .badge {
-  font-size: 12px;
+  font-size: 15px;
   white-space: nowrap;
   color: #573c13;
   background: linear-gradient(#e9c776, #c09c4c);
@@ -616,13 +616,61 @@ small,
   font-size: 16px;
 }
 .set-chip > span {
-  font-size: 13px;
+  font-size: 15px;
   color: #f3d594;
   background: #76522e;
   padding: 3px 6px;
 }
-.set-list .quest-button {
-  font-size: 15px;
+.exercise-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.exercise-card > .small {
+  display: block;
+  margin-top: 6px;
+}
+.day-sets {
+  margin-top: 26px;
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid #a4814b77;
+  background: none;
+  text-align: left;
+}
+.set-row > span:first-child {
+  padding: 3px 0;
+  color: #f3d594;
+  background: #76522e;
+  font-size: 16px;
+  text-align: center;
+}
+.set-value {
+  color: #70502f;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.set-value strong {
+  color: #3a2413;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.history-sets {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.history-sets .set-row.best {
+  background: linear-gradient(90deg, #e2b65066, #e2b65022);
 }
 .dialog-backdrop {
   position: fixed;
@@ -710,7 +758,7 @@ small,
   margin: 14px 0;
 }
 .filter-grid .quest-button {
-  font-size: 15px;
+  font-size: 16px;
   padding: 8px 4px;
 }
 .picker-results {
@@ -748,7 +796,7 @@ small,
 .record-tile small {
   display: block;
   color: #795839;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.3;
   margin-top: 3px;
 }
@@ -759,7 +807,7 @@ small,
 }
 .record-tile b small {
   font-weight: 400;
-  font-size: 11px;
+  font-size: 16px;
 }
 .stepper-label {
   display: block;
@@ -821,7 +869,7 @@ small,
   flex: 1;
 }
 .toast .quest-button {
-  font-size: 14px;
+  font-size: 15px;
   padding: 7px 8px;
 }
 .toast-dismiss {
@@ -856,7 +904,7 @@ small,
 }
 .weekday {
   text-align: center;
-  font-size: 14px;
+  font-size: 16px;
   color: #7c5834;
   padding: 8px 0;
 }
@@ -939,13 +987,13 @@ small,
   white-space: nowrap;
 }
 .totals span {
-  font-size: 15px;
+  font-size: 16px;
   display: block;
   color: #70502f;
 }
 .totals small {
   display: inline-block;
-  font-size: 13px;
+  font-size: 16px;
   margin-top: 6px;
   border: 1px solid #9f783b55;
   padding: 2px 6px;
@@ -957,7 +1005,7 @@ small,
 }
 .chart text {
   font:
-    12px Crimson,
+    17px Crimson,
     Georgia,
     serif;
   fill: #765333;
@@ -984,16 +1032,40 @@ small,
   stroke-width: 2.4;
   stroke-dasharray: 7 4;
 }
-.weight-range {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.range {
+  margin: 16px 0;
 }
-.weight-range .quest-button {
-  padding-inline: 4px;
+.range-bar {
+  display: flex;
+  border: 1px solid #8e6a3c;
+  background: #8b652318;
+  box-shadow: inset 0 1px 3px #6e4b3033;
+}
+.range-bar button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  border: 0;
+  border-left: 1px solid #a4814b77;
+  background: none;
+  color: #5b3a20;
+  font-size: 17px;
+  font-weight: 600;
   white-space: nowrap;
 }
-.weight-range .quest-button:last-child {
-  grid-column: span 2;
+.range-bar button:first-child {
+  border-left: 0;
+}
+.range-bar button[aria-pressed="true"] {
+  background: linear-gradient(#86542d, #5c3722);
+  color: #f9ddab;
+  box-shadow: inset 0 0 0 2px #b88a4e;
+}
+.range .date-range {
+  margin-top: 12px;
 }
 .date-range {
   display: grid;
@@ -1011,6 +1083,12 @@ small,
   stroke: #68462a;
   stroke-width: 2;
 }
+.chart-bar {
+  fill: #68412a;
+}
+.chart-bar.chosen {
+  fill: #a3602f;
+}
 .chart-goal {
   fill: none;
   stroke: #a24c33;
@@ -1018,7 +1096,7 @@ small,
   stroke-dasharray: 5 4;
 }
 .chart-caption {
-  font-size: 12px;
+  font-size: 16px;
   color: #87623a;
   text-align: center;
   margin: 0;
@@ -1031,7 +1109,7 @@ small,
   margin: 12px 0;
 }
 .muscle-row > span {
-  width: 70px;
+  width: 76px;
 }
 .muscle-row > div {
   height: 10px;
@@ -1046,7 +1124,7 @@ small,
   opacity: 0.85;
 }
 .muscle-row strong {
-  width: 24px;
+  min-width: 24px;
   text-align: right;
   font-weight: 500;
 }
@@ -1059,7 +1137,7 @@ small,
   font-size: 21px;
 }
 .detail-facts span {
-  font-size: 13px;
+  font-size: 16px;
 }
 .weight-hero {
   font-size: 52px;
@@ -1225,7 +1303,7 @@ small,
   font-size: 19px;
 }
 .portion span {
-  font-size: 13px;
+  font-size: 16px;
 }
 .barcode-form {
   display: flex;
@@ -1326,16 +1404,13 @@ html.scanning .toast {
     width: 24px;
   }
   .goal-seals strong {
-    font-size: 15px;
+    font-size: 16px;
   }
   .card {
     padding: 13px 10px;
   }
   .bottom-bar {
     gap: 3px;
-  }
-  .bottom-bar .quest-button {
-    font-size: 12px;
   }
   .title-bar h1 {
     font-size: 23px;
@@ -1369,6 +1444,17 @@ html.scanning .toast {
   height: 44px;
 }
 @media (max-width: 370px) {
+  .totals {
+    gap: 3px;
+    padding-inline: 0;
+  }
+  .segment .quest-button {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .chart text {
+    font-size: 20px;
+  }
   .calendar-grid {
     margin-left: -8px;
     margin-right: -8px;

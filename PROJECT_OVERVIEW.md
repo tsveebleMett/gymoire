@@ -10,8 +10,9 @@ Gymoire is a portrait-first training, nutrition and body-weight journal with a G
 - `src/engine`: typed API and runtime selection between Tauri invoke and WASM.
 - `src-tauri/core/src/nutrition.rs`: foods, entries, goals, barcode check digits, Open Food Facts parsing and day totals.
 - `src-tauri/core/src/fitnotes.rs`, `src/fitnotes.tsx`: import of FitNotes CSV exports.
+- `src/exercise.tsx`: exercise screen with the areas Tracking, Historie and Graph, plus the set form.
 - `src/nutrition.tsx`: Nutrition screen and its dialogs. `src/engine/barcode.ts`: camera scan (Tauri plugin, Android only) and product request.
-- `src/App.tsx`: Today, Calendar and Statistics screens (Statistics holds the Training and Weight areas); shared daily log, exercise search/creation, set and weight forms, exercise details, undo notifications.
+- `src/App.tsx`: Today, Calendar and Statistics screens (Statistics holds the Training and Weight areas); shared daily log, exercise search/creation, set and weight forms, undo notifications.
 - `src/components/ui`: original fantasy-styled buttons, inputs, cards, badges, segments, dialogs, loading states, checkbox, toast, touch scrollbar, screen-icon medallion and SVG charts.
 - `src/sound/pageTurn.ts` synthesizes a short paper turn and action effects with Web Audio. `src/sound/context.ts` shares a lazy AudioContext across both groups and fades the previous sound in a group when another starts. The effects work offline.
 - `src/jimmy.tsx`, `src/jimmyMood.ts`: mascot component and the rules for his mood and line. Faces are flat-colour SVGs in `src/assets/jimmy`.
@@ -45,14 +46,16 @@ A FitNotes import replaces stored data by kind: the workout export replaces sets
 - Switching tabs plays the procedural page-turn sound; tapping the active tab is silent. Playback starts from a user gesture and audio failures do not block navigation. Android WebView uses the standard Web Audio output API, without microphone or native permission requests; device playback remains a native verification step.
 - Successful writes, deletions and undo have distinct effects. A newly logged set that sets a record plays a separate effect. Barcode lookups and action errors also have audio feedback.
 - Calendar marks trained muscle groups, disables future days and shares the same editable daily log with Today.
+- Pressing an exercise in a daily log, or choosing one, opens its own screen for that day: Tracking adds and edits sets, Historie lists every session (30 at a time), Graph shows the progress. Statistics opens the same screen on Historie. Closing it returns to the selected calendar day.
 - Exercise selection supports text and muscle-group filters, the five most recent exercises and custom exercises.
 - Set entry uses 2.5 kg and one-repetition steppers, prefills the last set for repetition, and supports editing and deletion with undo.
 - Nutrition shows calories and macronutrients against optional daily goals and logs four meals per day, including past days.
 - While scanning, the page turns transparent and the camera preview shows behind it. The back button ends the scan.
-- Statistics compares 4 or 12 weeks with the previous period, shows weekly training bars with a goal of three, all muscle groups including untrained groups, and records linking to full session histories.
+- Statistics covers the selected range day by day and compares it with the equally long period before. Training bars show weeks up to half a year, then weekly averages per month (up to three years) or year, always against the goal of three. It also shows all muscle groups including untrained groups, and all-time records linking to full session histories.
 - Weight is an area of Statistics. Its history renders 30 entries at a time (`src/useLazyCount.ts`). It supports dated entries, 0.1 kg steps, a timeline, same-day replacement, editing and deletion with undo.
 - The gear in the header opens Settings with nutrition goals, independent page and action sound switches, and FitNotes import. Sound settings are stored per device in localStorage. An existing muted installation starts with both sound groups off.
-- The weight chart covers 3 months, 1 year, 5 years, everything or a custom range, with a least-squares trend line over the entries shown.
+- Training, weight and exercise graphs share one range bar (`src/range.tsx`): 1 month, 3 months, 1 year, 5 years, everything or custom dates. The weight chart adds a least-squares trend line over the entries shown.
+- Text is at least 15 px, including chart labels; the UI smoke test measures it. The history lists one set per row with prominent weight and repetitions.
 - The FitNotes import opens from Settings and shows what is added and deleted before it writes.
 - Line-chart points are selectable; above 40 points the nearest one to the tap is selected. Navigation and input do not require hover. Dialogs trap keyboard focus and support Escape.
 - Layout targets 360–430 px portrait viewports, applies safe-area insets, disables viewport zoom and shows a rotate-to-portrait guard in mobile landscape. Native platform orientation still needs a device check; manifest transformation and iOS configuration have automated coverage.

@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linearTrend, rangeStart } from "../src/weightHistory.ts";
+import { linearTrend, rangeStart } from "../src/history.ts";
 
 test("Ranges end today and respect month lengths", () => {
+  assert.equal(rangeStart("1m", "2026-03-31"), "2026-02-28");
   assert.equal(rangeStart("3m", "2026-12-27"), "2026-09-27");
   assert.equal(rangeStart("3m", "2026-05-31"), "2026-02-28");
   assert.equal(rangeStart("1y", "2028-02-29"), "2027-02-28");

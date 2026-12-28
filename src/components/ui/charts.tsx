@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { number, shortDay } from "../../format";
+import { dateOf, number, shortDay } from "../../format";
+import type { TrainingBar } from "../../engine/api";
+
+// Plot area inside the 300 × 196 view box; the rest holds the labels.
+const LEFT = 50,
+  RIGHT = 290,
+  TOP = 16,
+  BOTTOM = 158;
 
 export function LineChart({
   points,
@@ -19,27 +26,29 @@ export function LineChart({
     ],
     low = Math.min(...values) - 1,
     high = Math.max(...values) + 1;
-  const start = new Date(points[0].day.slice(0, 10)).getTime(),
-    end = new Date(points[points.length - 1].day.slice(0, 10)).getTime();
+  const time = (day: string) => new Date(day.slice(0, 10)).getTime(),
+    last = points.length - 1,
+    start = time(points[0].day),
+    end = time(points[last].day);
   const x = (i: number) =>
     end === start
-      ? 166
-      : 40 +
-        ((new Date(points[i].day.slice(0, 10)).getTime() - start) /
-          (end - start)) *
-          252;
-  const y = (v: number) => 126 - ((v - low) / (high - low)) * 106;
+      ? (LEFT + RIGHT) / 2
+      : LEFT +
+        6 +
+        ((time(points[i].day) - start) / (end - start)) * (RIGHT - LEFT - 12);
+  const y = (v: number) =>
+    BOTTOM - 4 - ((v - low) / (high - low)) * (BOTTOM - TOP - 4);
   const chosen = selected === null ? null : points[selected];
   // Long histories would turn into a band of dots with overlapping touch areas.
   const dense = points.length > 40;
   return (
     <div className="chart">
-      <svg viewBox="0 0 320 166" role="img" aria-label={`Verlauf in ${unit}`}>
-        <path d="M38 14V128H298" className="chart-axis" />
+      <svg viewBox="0 0 300 196" role="img" aria-label={`Verlauf in ${unit}`}>
+        <path d={`M${LEFT} ${TOP}V${BOTTOM}H${RIGHT}`} className="chart-axis" />
         {[low, (low + high) / 2, high].map((v) => (
           <g key={v}>
-            <path d={`M38 ${y(v)}H298`} className="chart-grid" />
-            <text x="32" y={y(v) + 4} textAnchor="end">
+            <path d={`M${LEFT} ${y(v)}H${RIGHT}`} className="chart-grid" />
+            <text x={LEFT - 6} y={y(v) + 5} textAnchor="end">
               {number(v)}
             </text>
           </g>
@@ -50,7 +59,7 @@ export function LineChart({
         />
         {trend && (
           <path
-            d={`M${x(0)} ${y(trend.start)}L${x(points.length - 1)} ${y(trend.end)}`}
+            d={`M${x(0)} ${y(trend.start)}L${x(last)} ${y(trend.end)}`}
             className="chart-trend"
           />
         )}
@@ -65,14 +74,16 @@ export function LineChart({
               />
             )}
             <rect
-              x="38"
-              y="8"
-              width="260"
-              height="124"
+              x={LEFT}
+              y={TOP}
+              width={RIGHT - LEFT}
+              height={BOTTOM - TOP}
               fill="transparent"
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect(),
-                  at = 38 + ((event.clientX - box.left) / box.width) * 260;
+                  at =
+                    LEFT +
+                    ((event.clientX - box.left) / box.width) * (RIGHT - LEFT);
                 setSelected(
                   points.reduce(
                     (best, _, i) =>
@@ -102,12 +113,20 @@ export function LineChart({
             />
           </g>
         ))}
-        <text x="40" y="152">
-          {shortDay(points[0].day)}
-        </text>
-        <text x="294" y="152" textAnchor="end">
-          {shortDay(points[points.length - 1].day)}
-        </text>
+        {end === start ? (
+          <text x={(LEFT + RIGHT) / 2} y="182" textAnchor="middle">
+            {shortDay(points[0].day)}
+          </text>
+        ) : (
+          <>
+            <text x={LEFT} y="182">
+              {shortDay(points[0].day)}
+            </text>
+            <text x={RIGHT} y="182" textAnchor="end">
+              {shortDay(points[last].day)}
+            </text>
+          </>
+        )}
       </svg>
       <p className="chart-caption">
         {chosen
@@ -119,50 +138,96 @@ export function LineChart({
     </div>
   );
 }
+
+const barLabel = (start: string, unit: TrainingBar) =>
+  unit === "year"
+    ? start.slice(0, 4)
+    : unit === "month"
+      ? dateOf(start).toLocaleDateString("de-DE", { month: "short" })
+      : shortDay(start);
+
+const barDetail = (
+  { start, perWeek }: { start: string; perWeek: number },
+  unit: TrainingBar,
+) =>
+  unit === "week"
+    ? `Woche ab ${shortDay(start)} · ${perWeek} ${perWeek === 1 ? "Training" : "Trainings"}`
+    : `${
+        unit === "year"
+          ? start.slice(0, 4)
+          : dateOf(start).toLocaleDateString("de-DE", {
+              month: "long",
+              year: "numeric",
+            })
+      } · Ø ${number(perWeek)} pro Woche`;
+
+/** Training days per week; months and years show their weekly average. */
 export function BarChart({
-  values,
+  bars,
+  unit,
 }: {
-  values: { start: string; trainingDays: number }[];
+  bars: { start: string; perWeek: number }[];
+  unit: TrainingBar;
 }) {
-  const max = Math.max(4, ...values.map((v) => v.trainingDays)),
-    width = 260 / values.length;
+  const [selected, setSelected] = useState<number | null>(null);
+  const left = 26,
+    max = Math.max(4, ...bars.map((bar) => Math.ceil(bar.perWeek))),
+    slot = (RIGHT - left - 4) / bars.length,
+    y = (value: number) => BOTTOM - (value / max) * (BOTTOM - TOP - 6),
+    labelStep = Math.ceil(bars.length / 4),
+    ticks = Array.from({ length: max + 1 }, (_, i) => i).filter(
+      (tick) => max <= 4 || tick % 2 === 0,
+    );
   return (
-    <svg
-      className="chart"
-      viewBox="0 0 320 172"
-      role="img"
-      aria-label="Trainingstage pro Woche; Wochenziel 3"
-    >
-      <path d="M30 12V136H300" className="chart-axis" />
-      {[0, 1, 2, 3, 4].map((v) => (
-        <text key={v} x="20" y={136 - (v / max) * 110 + 4}>
-          {v}
-        </text>
-      ))}
-      <path d={`M30 ${136 - (3 / max) * 110}H300`} className="chart-goal" />
-      {values.map((v, i) => (
-        <g key={v.start}>
-          <rect
-            x={38 + i * width}
-            y={136 - (v.trainingDays / max) * 110}
-            width={width * 0.58}
-            height={(v.trainingDays / max) * 110}
-            fill="#68412a"
-          />
-          <text
-            x={38 + i * width + width * 0.29}
-            y={128 - (v.trainingDays / max) * 110}
-            textAnchor="middle"
-          >
-            {v.trainingDays || ""}
+    <div className="chart">
+      <svg
+        viewBox="0 0 300 196"
+        role="img"
+        aria-label="Trainingstage pro Woche; Wochenziel 3"
+      >
+        <path d={`M${left} ${TOP}V${BOTTOM}H${RIGHT}`} className="chart-axis" />
+        {ticks.map((tick) => (
+          <text key={tick} x={left - 7} y={y(tick) + 5} textAnchor="end">
+            {tick}
           </text>
-          {(values.length <= 4 || i % 3 === 0) && (
-            <text x={38 + i * width} y="157" fontSize="10">
-              {shortDay(v.start)}
-            </text>
-          )}
-        </g>
-      ))}
-    </svg>
+        ))}
+        {bars.map((bar, i) => {
+          const at = left + 4 + i * slot;
+          return (
+            <g key={bar.start}>
+              <rect
+                x={at + slot * 0.15}
+                y={y(bar.perWeek)}
+                width={slot * 0.7}
+                height={BOTTOM - y(bar.perWeek)}
+                className={`chart-bar ${selected === i ? "chosen" : ""}`}
+              />
+              {i % labelStep === 0 && (
+                <text x={at + slot / 2} y="182" textAnchor="middle">
+                  {barLabel(bar.start, unit)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <path d={`M${left} ${y(3)}H${RIGHT}`} className="chart-goal" />
+        {bars.map((bar, i) => (
+          <rect
+            key={bar.start}
+            x={left + 4 + i * slot}
+            y={TOP}
+            width={slot}
+            height={BOTTOM - TOP}
+            fill="transparent"
+            onClick={() => setSelected(i)}
+          />
+        ))}
+      </svg>
+      <p className="chart-caption">
+        {selected === null
+          ? "Balken antippen, um den Wert zu lesen"
+          : barDetail(bars[selected], unit)}
+      </p>
+    </div>
   );
 }

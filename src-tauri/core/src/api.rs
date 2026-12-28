@@ -1,9 +1,8 @@
 use crate::nutrition::{self, Food, FoodEntry};
 use crate::repository::{Repository, SaveStore};
 use crate::{
-    catalog, compare_periods, exercise_records, exercise_sessions, group_by_exercise, records_on,
-    sets_in_last_weeks, sets_per_muscle_group, training_streak, week_start, weekly_summaries,
-    BodyWeight, Exercise, LoggedSet, MuscleGroup,
+    catalog, exercise_records, exercise_sessions, group_by_exercise, records_on, training_overview,
+    training_streak, week_start, weekly_summaries, BodyWeight, Exercise, LoggedSet, MuscleGroup,
 };
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::de::DeserializeOwned;
@@ -127,19 +126,12 @@ pub fn execute<S: SaveStore, C: Fn() -> NaiveDateTime>(
             optional(&args, "day")?.unwrap_or(today),
             field(&args, "weeks")?,
         )),
-        "compare_periods" => value(compare_periods(
+        "training_overview" => value(training_overview(
             &repo.snapshot.sets,
-            optional(&args, "day")?.unwrap_or(today),
-            field(&args, "weeks")?,
+            &repo.exercises(),
+            optional(&args, "from")?,
+            optional(&args, "to")?.unwrap_or(today),
         )),
-        "sets_per_muscle_group" => {
-            let weeks = field(&args, "weeks")?;
-            let day = optional(&args, "day")?.unwrap_or(today);
-            value(sets_per_muscle_group(
-                &sets_in_last_weeks(&repo.snapshot.sets, day, weeks),
-                &repo.exercises(),
-            ))
-        }
         "exercise_by_id" => {
             let id: String = field(&args, "id")?;
             value(repo.exercises().into_iter().find(|e: &Exercise| e.id == id))
